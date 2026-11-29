@@ -1,0 +1,148 @@
+# La lumière DYNAMIQUE de Godot (étape 3b), posée sur la référence fidèle (lumiere.gd) : elle remplace la nuit
+# peinte du JS (ombre percée de flaques) et ses halos par de vraies lumières 2D.
+#   - CanvasModulate : la teinte du monde selon l'heure (le fond garde sa propre nuit : autre canevas) ;
+#   - PointLight2D : lanterne de sauvegarde (flamme qui vacille), petites lumières des ryō ;
+#   - DirectionalLight2D : la lune la nuit, le soleil bas le soir (angle et couleur selon l'heure) ;
+#   - LightOccluder2D : ombres portées par le terrain (cases pleines), le poteau de la lanterne et le ninja ;
+#   - masques de lumière : seul le monde est éclairé (le paysage est sur d'autres canevas : la lanterne ne touche
+#     pas la montagne ; le premier plan sombre non plus).
+# Variantes (planche 3b) : B discrète, C affirmée, D (la plus belle selon Claude). Option --lumiere-ecran : la lumière
+# calculée à la résolution de l'écran (mode d'étirement « canvas_items ») au lieu de celle du jeu (448 × 252).
+class_name LumiereGodot
+extends Node
+
+const REGLAGES := {
+	"B": {"nuit": Color(0.46, 0.5, 0.74), "soir": Color(1.0, 0.9, 0.84), "lanterne": 1.15, "portee": 1.5, "pieces": 0.35,
+		"ombres": false, "filtre": Light2D.SHADOW_FILTER_NONE, "lune": 0.0, "soleil": 0.0},
+	"C": {"nuit": Color(0.3, 0.33, 0.56), "soir": Color(0.94, 0.8, 0.72), "lanterne": 1.7, "portee": 1.9, "pieces": 0.45,
+		"ombres": true, "filtre": Light2D.SHADOW_FILTER_NONE, "lune": 0.22, "soleil": 0.35},
+	"D": {"nuit": Color(0.27, 0.3, 0.52), "soir": Color(0.92, 0.78, 0.72), "lanterne": 1.55, "portee": 2.1, "pieces": 0.5,
+		"ombres": true, "filtre": Light2D.SHADOW_FILTER_PCF5, "lune": 0.16, "soleil": 0.3},
+}
+
+var lum: Lumiere
+var jeu: Node
+var v: Dictionary
+var variante := "C"
+var modulation: CanvasModulate
+var modulation_avant: CanvasModulate
+var lanternes: Array = []       # [PointLight2D, x, y]
+var pieces: Dictionary = {}     # pièce → PointLight2D
+var astre: DirectionalLight2D
+var tex_flamme: GradientTexture2D
+
+func installer(scene: Node, l: Lumiere, var_: String) -> void:
+	jeu = scene
+	lum = l
+	variante = var_
+	v = REGLAGES[variante]
+	# la nuit peinte du JS et ses halos laissent la place aux vraies lumières
+	lum.mat_nuit.set_shader_parameter("nb", 0)
+	lum.lumieres_godot = true
+	modulation = CanvasModulate.new()
+	modulation.name = "TeinteHeure"
+	scene.add_child(modulation)
+	modulation_avant = CanvasModulate.new()           # (le premier plan sombre est sur son propre canevas)
+	scene.get_node("PremierPlan").add_child(modulation_avant)
+	tex_flamme = Lumiere.grad([[0.0, Color(1, 1, 1, 1)], [0.25, Color(1, 1, 1, 0.75)], [0.6, Color(1, 1, 1, 0.22)], [1.0, Color(1, 1, 1, 0)]])
+	for c in lum.d.checkpoints:
+		var lt := _lumiere(Vector2(c.x, c.y - 28.0), Color("#ffb468"), v.lanterne, v.portee)
+		lanternes.append([lt, c.x, c.y])
+	for p in lum.pieces:
+		pieces[p] = _lumiere(Vector2(p.x, p.y), Color("#ffd27a"), v.pieces, 0.35)
+	astre = DirectionalLight2D.new()
+	astre.name = "Astre"
+	astre.blend_mode = Light2D.BLEND_MODE_ADD
+	astre.shadow_enabled = false
+	scene.add_child(astre)
+	if v.ombres:
+		_occulteurs()
+
+func _lumiere(pos: Vector2, c: Color, energie: float, portee: float) -> PointLight2D:
+	var l := PointLight2D.new()
+	l.texture = tex_flamme
+	l.texture_scale = portee
+	l.position = pos
+	l.color = c
+	l.energy = energie
+	l.blend_mode = Light2D.BLEND_MODE_ADD
+	l.shadow_enabled = v.ombres
+	l.shadow_filter = v.filtre
+	l.shadow_filter_smooth = 1.0
+	l.shadow_color = Color(0, 0, 0, 0.85)
+	jeu.add_child(l)
+	return l
+
+## Ombres portées : le terrain (cases pleines, par rangées fusionnées), les poteaux des lanternes, le ninja.
+func _occulteurs() -> void:
+	var lv: Niveau = jeu.level
+	var oc := Node2D.new()
+	oc.name = "Occulteurs"
+	jeu.add_child(oc)
+	for ty in lv.h:
+		var tx := 0
+		while tx < lv.w:
+			if not lv.solid(tx, ty):
+				tx += 1
+				continue
+			var a := tx
+			while tx < lv.w and lv.solid(tx, ty):
+				tx += 1
+			# seulement les cases qui touchent l'air (le dessus du sol, les bords) : l'intérieur ne projette rien
+			var r := Rect2(a * 16, ty * 16, (tx - a) * 16, 16)
+			if ty > 0 and not _rangee_pleine(lv, a, tx, ty - 1):
+				oc.add_child(_occ(r))
+	for c in lum.d.checkpoints:
+		oc.add_child(_occ(Rect2(c.x - 1, c.y - 22, 3, 22)))
+	# le ninja : sa boîte de collision (9 × 22), qui suit le sens où il regarde
+	var o := LightOccluder2D.new()
+	o.name = "OmbreNinja"
+	var p := OccluderPolygon2D.new()
+	p.polygon = PackedVector2Array([Vector2(-4, -22), Vector2(5, -22), Vector2(5, 0), Vector2(-4, 0)])
+	p.cull_mode = OccluderPolygon2D.CULL_DISABLED
+	o.occluder = p
+	jeu.get_node("Ninja").add_child(o)
+
+func _rangee_pleine(lv: Niveau, a: int, b: int, ty: int) -> bool:
+	for x in range(a, b):
+		if not lv.solid(x, ty):
+			return false
+	return true
+
+func _occ(r: Rect2) -> LightOccluder2D:
+	var o := LightOccluder2D.new()
+	var p := OccluderPolygon2D.new()
+	p.polygon = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	o.occluder = p
+	return o
+
+func _process(_d: float) -> void:
+	if lum == null:
+		return
+	var n := lum.n
+	var ev := lum.cycle.eve()
+	var dw := lum.cycle.dawn()
+	var t: float = jeu.temps
+	# teinte du monde selon l'heure : jour blanc ; soir et matin chauds ; nuit bleue
+	var c := Color.WHITE.lerp(v.soir, maxf(ev, dw) * (1.0 - n))
+	c = c.lerp(v.nuit, n)
+	modulation.color = c
+	modulation_avant.color = c
+	# les flammes vacillent (deux sinus lents et un rapide, jamais synchrones d'une lanterne à l'autre)
+	for e in lanternes:
+		var l: PointLight2D = e[0]
+		var fl := 0.92 + 0.05 * sin(t * 7.3 + e[1]) + 0.03 * sin(t * 13.1 + e[1] * 0.7)
+		l.energy = v.lanterne * fl * (0.35 + 0.65 * n)
+		l.texture_scale = v.portee * (0.98 + 0.02 * sin(t * 5.1 + e[1]))
+	for p in pieces:
+		pieces[p].visible = not p.prise
+		pieces[p].energy = v.pieces * (0.3 + 0.7 * n)
+	# l'astre : la lune la nuit (froide, haute), le soleil bas le soir (chaud, rasant)
+	if n > 0.5:
+		astre.color = Color("#9fb4ff")
+		astre.energy = v.lune * n
+		astre.rotation = deg_to_rad(60.0)
+	else:
+		astre.color = Color("#ffb070")
+		astre.energy = v.soleil * maxf(ev, dw)
+		astre.rotation = deg_to_rad(30.0 if ev > dw else 150.0)

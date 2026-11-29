@@ -22,6 +22,8 @@ var d: Dictionary              # potager.json → lumiere
 var dossier: String
 var vitesse := 1.0             # avance rapide (panneau de test)
 var qualite := 2               # 2 : tout ; 1 : sans les rais ; 0 : ni rais ni poussières (comme le JS)
+var lumieres_godot := false    # étape 3b : de vraies lumières 2D remplacent la nuit peinte et les halos
+var lanternes_allumees := false
 
 var mat_nuit := ShaderMaterial.new()
 var mat_plans := ShaderMaterial.new()
@@ -231,7 +233,7 @@ func _process(_delta: float) -> void:
 	# sources de lumière (lightSources de main.js)
 	sources.clear()
 	for c in d.checkpoints:
-		sources.append({"x": c.x, "y": c.y - 28.0, "k": 0.5, "r": 1.0})
+		sources.append({"x": c.x, "y": c.y - 28.0, "k": 1.0 if lanternes_allumees else 0.5, "r": 1.0})
 	for s in d.sources_fixes:
 		sources.append(s)
 	for p in pieces:
@@ -266,7 +268,7 @@ func _process(_delta: float) -> void:
 		mat_plans.set_shader_parameter("a_rose", 0.0)
 	jeu.get_node("Fond").jour = jour
 	# --- la nuit du monde ---
-	mat_nuit.set_shader_parameter("nuit", n)
+	mat_nuit.set_shader_parameter("nuit", 0.0 if lumieres_godot else n)
 	mat_nuit.set_shader_parameter("sombre", 0.66 * pow(n, 1.6))
 	var arr := PackedVector4Array()
 	for s in sources:
@@ -356,12 +358,22 @@ func _dessiner_objets(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(sx - w, sy - 3, 1, 3), Color("#f7dc84"))
 		if w > 1:
 			ci.draw_rect(Rect2(sx - 1, sy - 1, 2, 2), Color("#7a5a1c"))
-	# lanternes de sauvegarde (andon sur poteau, éteintes : on ne les allume pas encore)
+	# lanternes de sauvegarde (andon sur poteau) ; allumées : la lueur peinte du JS (lit)
+	var lit := lanternes_allumees
 	for c in d.checkpoints:
 		var sx: float = c.x
 		var sy: float = c.y
-		for r in [[-1, -22, 3, 22, "#4a3220"], [-1, -22, 1, 22, "#6b4a2b"], [-4, -2, 9, 2, "#3a2c22"], [-4, -33, 9, 11, "#b8ad92"],
-				[-3, -32, 3, 9, "#d6cdb6"], [-4, -29, 9, 1, "#8f8672"], [-4, -25, 9, 1, "#8f8672"], [-4, -34, 9, 1, "#2a2420"],
+		if lit and not lumieres_godot:
+			var glow := 0.75 + 0.25 * sin(time * 4.0)
+			var rr := 22
+			while rr > 4:
+				ci.draw_rect(Rect2(sx - rr, sy - 30 - rr * 0.8, rr * 2 + 1, rr * 1.6), Color(1.0, 200 / 255.0, 110 / 255.0, (0.035 + (22 - rr) * 0.004) * glow))
+				rr -= 4
+		var papier := "#f6d27a" if lit else "#b8ad92"
+		var clair := "#fff1c4" if lit else "#d6cdb6"
+		var filet := "#e09a3c" if lit else "#8f8672"
+		for r in [[-1, -22, 3, 22, "#4a3220"], [-1, -22, 1, 22, "#6b4a2b"], [-4, -2, 9, 2, "#3a2c22"], [-4, -33, 9, 11, papier],
+				[-3, -32, 3, 9, clair], [-4, -29, 9, 1, filet], [-4, -25, 9, 1, filet], [-4, -34, 9, 1, "#2a2420"],
 				[-4, -22, 9, 1, "#2a2420"], [-6, -36, 13, 2, "#3a3f4f"], [-4, -38, 9, 2, "#3a3f4f"], [0, -40, 1, 2, "#3a3f4f"]]:
 			ci.draw_rect(Rect2(sx + r[0], sy + r[1], r[2], r[3]), Color(r[4]))
 
@@ -382,8 +394,8 @@ func _dessiner_calque(ci: CanvasItem) -> void:
 		ci.draw_texture_rect(grad_bas, Rect2(soleil.x - R, soleil.y - R, R * 2, R * 2), false, Color(soleil.glow, 0.28 * a))
 		if soleil.dawn:
 			brumes(ci, camr.x + 700.0, time, Color8(255, 200, 150), H * 0.74, H * 0.86, 0.9, 0.14 * soleil.k)
-	# halos des lanternes
-	for s in sources:
+	# halos des lanternes (étape 3b : remplacés par les PointLight2D)
+	for s in ([] if lumieres_godot else sources):
 		var x: float = s.x - camr.x
 		var y: float = s.y - camr.y
 		var R: float = (18.0 + 18.0 * n) * s.r * 1.6

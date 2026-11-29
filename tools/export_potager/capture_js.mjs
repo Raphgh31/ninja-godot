@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 const [url, sortie] = args;
-const midi = args.includes('--midi'), lumiere = args.includes('--lumiere');
+const midi = args.includes('--midi'), lumiere = args.includes('--lumiere'), lanterne = args.includes('--lanterne');
 const ih = args.indexOf('--heure'), heure = ih >= 0 ? args[ih + 1] : (midi ? 'midi' : null);
 const xs = args.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--heure');
 const b = await chromium.launch();
@@ -28,10 +28,11 @@ if (!url.includes('#')) {
 }
 await p.waitForTimeout(1500);
 for (const x of xs.length ? xs : [null]) {
-  const png = await p.evaluate(async ({ x, heure, lumiere }) => {
+  const png = await p.evaluate(async ({ x, heure, lumiere, lanterne }) => {
     const k = window.__kage, pl = k.player, v = k.view(), l = k.level;
     k.step(0);                                    // (le temps réel est suspendu)
     if (heure) k.cycle.set(heure === 'jour' ? 'midi' : heure);
+    if (lanterne) for (const c of k.level.checkpoints) c.lit = true;
     if (x != null) {
       pl.x = +x; pl.vx = 0; pl.vy = 0;
       const tx = Math.floor(pl.x / 16);
@@ -69,7 +70,7 @@ for (const x of xs.length ? xs : [null]) {
     }
     const ll = document.querySelector('.light-layer');
     return { url: out.toDataURL('image/png'), x: pl.x, y: pl.y, cam: [k.camera.x, k.camera.y], t: l.time, bgK: bg ? bg.width / v.w : 0, cycle: k.cycle.t, lumiereVisible: ll ? !ll.hidden : false, lumiereTaille: ll ? [ll.width, ll.height] : null };
-  }, { x, heure, lumiere });
+  }, { x, heure, lumiere, lanterne });
   const f = x != null ? `${sortie}_${x}.png` : `${sortie}.png`;
   writeFileSync(f, Buffer.from(png.url.split(',')[1], 'base64'));
   console.log(`capture ${f} : heure ${png.cycle?.toFixed(3)}, calque de lumière ${png.lumiereVisible ? png.lumiereTaille.join('×') : 'caché'} ; ninja (${png.x}, ${png.y}), caméra (${png.cam.map((c) => c.toFixed(2)).join(', ')}), temps ${png.t.toFixed(4)}, paysage ×${png.bgK}`);

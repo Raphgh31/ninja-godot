@@ -25,6 +25,16 @@ func _brancher_decor() -> void:
 	if "--heure" in a:
 		lumiere.cycle.regler(a[a.find("--heure") + 1])
 		lumiere.cycle.update(1.0 / 120.0)      # (comme le pas fait par la capture du jeu JS)
+	lumiere.lanternes_allumees = "--lanterne" in a
+	# étape 3b : la lumière dynamique de Godot (variantes de la planche : B, C, D)
+	if "--variante" in a and a[a.find("--variante") + 1] != "A":
+		var lg := LumiereGodot.new()
+		lg.name = "LumiereGodot"
+		add_child(lg)
+		lg.installer(self, lumiere, a[a.find("--variante") + 1])
+	# lumière calculée à la résolution de l'écran (et non du jeu) : mode d'étirement « canvas_items »
+	if "--lumiere-ecran" in a:
+		get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	# panneau de test (comme « Réglages » de la version test du JS) : caché dans la version joueur
 	var couche := CanvasLayer.new()
 	couche.layer = 7
