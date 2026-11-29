@@ -15,6 +15,9 @@ et décider si l'on continue avec Godot. Répondre en français.
 - Quand il hésite : une **planche de comparaison** (3 ou 4 options côte à côte).
 - Avant tout nouveau personnage ou ennemi : une **planche de design**.
 - Captures ou GIF : **les regarder soi-même d'abord** (et zoomer), avant de les montrer.
+- **Vérifier peu** (décision de Raph, 29/11/2026 : trop de temps perdu) : pendant une étape, pas de captures ni de mesures intermédiaires après chaque retouche. Une seule passe de vérification **en fin d'étape**, limitée à l'essentiel : ça compile et se lance sans erreur, le rendu principal (une planche), les tests de fidélité seulement si `kage.gd` a changé, une mesure d'images/s courte (jour et nuit, 6 s). Le reste, c'est Raph qui le vérifie à la fin, en jouant. Les GIF : 2 s (48 images) suffisent.
+- **Planches dès l'étape 3e** : Claude choisit lui-même la variante la plus cohérente, l'intègre par défaut et montre les planches à la fin ; Raph dit ensuite ce qu'il faut changer.
+- Le PC reste **sur secteur** (sur batterie, il est environ deux fois plus lent et les mesures sont fausses) et la fenêtre de Godot visible pendant les enregistrements (sinon le GIF se fige).
 - Rendu « **jeu indé soigné** », jamais générique ; **pixels nets** partout (aucun flou, aucune mise à l'échelle non entière).
 - **Menus sobres**, sans phrase d'aide ni consigne en petit.
 - **Son toujours actif** : ni bouton ni touche pour le couper.
