@@ -1,0 +1,12 @@
+{
+  "_": "Parcours de la zone 1 du Potager par un pilote déterministe, rejoué dans le jeu JS (parcours_js.mjs, navigateur) et dans Godot (parcours_godot.gd). À chaque pas t (1/120 s) : direction tenue, sprint tenu si demandé. Mode périodique : saut appuyé quand t % periode == 0 et tenu `tenue` pas ; dash à droite quand t % dash == 7. Mode « reflexe » : au sol, saute (tenu 30 pas) quand une case pleine est devant (à 12 px, aux deux hauteurs du corps) ou un trou devant (à 14 px).",
+  "pilotes": {
+    "course":         { "ticks": 2400, "sens": "right", "sprint": false, "periode": 40, "tenue": 24, "dash": 0 },
+    "sprint":         { "ticks": 1800, "sens": "right", "sprint": true,  "periode": 33, "tenue": 30, "dash": 0 },
+    "sprint_dash":    { "ticks": 1800, "sens": "right", "sprint": true,  "periode": 50, "tenue": 30, "dash": 97 },
+    "sauts_courts":   { "ticks": 2400, "sens": "right", "sprint": false, "periode": 21, "tenue": 4,  "dash": 0 },
+    "reflexe":        { "ticks": 2400, "sens": "right", "sprint": false, "reflexe": true },
+    "reflexe_sprint": { "ticks": 2400, "sens": "right", "sprint": true,  "reflexe": true }
+  },
+  "x_max": 1700
+}

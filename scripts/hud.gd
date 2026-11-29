@@ -26,8 +26,8 @@ func _draw() -> void:
 	kage.energy.draw(self, 13, 13)
 	if not debug:
 		return
-	var b := kage.box()
-	draw_rect(Rect2(b.position - o, b.size), Color(0.3, 1, 0.4, 0.8), false, 1.0)
+	var b: Array = kage.box()
+	draw_rect(Rect2(b[0] - o.x, b[1] - o.y, b[2], b[3]), Color(0.3, 1, 0.4, 0.8), false, 1.0)
 	var f := kage.frappe()
 	if f.size.x > 0:
 		draw_rect(Rect2(f.position - o, f.size), Color(1, 0.3, 0.3, 0.8), false, 1.0)

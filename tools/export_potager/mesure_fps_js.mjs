@@ -11,6 +11,16 @@ const p = await b.newPage({ viewport: { width: 1344, height: 756 } });
 await p.addInitScript(() => { window.__KAGE_SKIP_INTRO = true; localStorage.clear(); });
 await p.goto(url);
 await p.waitForFunction(() => window.__kage?.player, null, { timeout: 60000 });
+if (!url.includes('#')) {
+  // l'aventure : le monde ne se construit qu'au choix d'une aventure
+  await p.waitForTimeout(300);
+  await p.click('[data-menu="aventure"]');
+  await p.waitForTimeout(150);
+  await p.click('[data-new]');
+  await p.waitForFunction(() => window.__kage?.level?.art && !window.__loading, null, { timeout: 60000 });
+  await p.waitForTimeout(2500);   // (fondu d'entrée, carte du chapitre)
+  await p.keyboard.press('Space');
+}
 if (debut) await p.evaluate(debut);
 await p.waitForTimeout(1500);
 await p.evaluate(() => {

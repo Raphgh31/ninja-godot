@@ -25,29 +25,29 @@
 | Coup de pied : glissé (px) | 2.17 | 2.17 | 0.00 |
 | Coup de pied sauté : réception (pas) | 77 | 77 | 0 |
 | Dérapage : distance (px) | 6.66 | 6.66 | 0.00 |
-| Sprint 10 s : distance (px) | 1043 | 1043.00 | 0.00 |
+| Sprint 10 s : distance (px) | 1043 | 1043 | 0 |
 | Sprint 10 s : passage à la marche (pas) | -1 | -1 | 0 |
 | Parade : durée (s) | 0.42 | 0.42 | 0 |
 
-Pas par pas, sur 18 scénarios (3808 pas) : écart de position maximal **5.43e-5 px**, états différents : **0**.
+Pas par pas, sur 18 scénarios (3808 pas) : écart de position maximal **5.00e-12 px**, états différents : **0**.
 
 | Scénario | pas | écart max (px) | états différents |
 |---|---:|---:|---:|
-| saut_plein | 121 | 7.5e-6 | 0 |
-| saut_coupe | 121 | 7.6e-6 | 0 |
-| saut_course | 211 | 7.5e-6 | 0 |
-| saut_sprint | 211 | 7.5e-6 | 0 |
-| dash | 91 | 7.5e-6 | 0 |
-| dash_air | 121 | 7.5e-6 | 0 |
-| glissade | 151 | 7.5e-6 | 0 |
-| saut_mural | 211 | 5.4e-5 | 0 |
-| salto | 201 | 7.6e-6 | 0 |
-| salto_arriere | 201 | 7.6e-6 | 0 |
-| coup_salto | 201 | 7.5e-6 | 0 |
-| sabre_sol | 91 | 7.5e-6 | 0 |
-| sabre_air | 141 | 7.5e-6 | 0 |
-| coup_de_pied | 121 | 7.5e-6 | 0 |
-| pied_saute | 141 | 7.5e-6 | 0 |
-| derapage | 181 | 7.5e-6 | 0 |
-| sprint_long | 1201 | 5.4e-5 | 0 |
-| parade | 91 | 7.5e-6 | 0 |
+| saut_plein | 121 | 4.3e-13 | 0 |
+| saut_coupe | 121 | 4.8e-13 | 0 |
+| saut_course | 211 | 4.8e-13 | 0 |
+| saut_sprint | 211 | 5.1e-13 | 0 |
+| dash | 91 | 4.3e-13 | 0 |
+| dash_air | 121 | 4.3e-13 | 0 |
+| glissade | 151 | 4.8e-13 | 0 |
+| saut_mural | 211 | 3.4e-12 | 0 |
+| salto | 201 | 5.1e-13 | 0 |
+| salto_arriere | 201 | 4.5e-13 | 0 |
+| coup_salto | 201 | 5.1e-13 | 0 |
+| sabre_sol | 91 | 0.0e+0 | 0 |
+| sabre_air | 141 | 5.1e-13 | 0 |
+| coup_de_pied | 121 | 1.6e-13 | 0 |
+| pied_saute | 141 | 4.8e-13 | 0 |
+| derapage | 181 | 3.7e-13 | 0 |
+| sprint_long | 1201 | 5.0e-12 | 0 |
+| parade | 91 | 0.0e+0 | 0 |

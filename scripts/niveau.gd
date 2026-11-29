@@ -66,12 +66,12 @@ func ledge(tx: int, ty: int) -> bool:
 	var c := at(tx, ty)
 	return c == "-" or c == "_"
 
-func _cases(b: Rect2) -> Array:
-	return [floori(b.position.x / TILE), floori((b.position.x + b.size.x - 1) / TILE),
-		floori(b.position.y / TILE), floori((b.position.y + b.size.y - 1) / TILE)]
+func _cases(b: Array) -> Array:
+	return [floori(b[0] / TILE), floori((b[0] + b[2] - 1) / TILE),
+		floori(b[1] / TILE), floori((b[1] + b[3] - 1) / TILE)]
 
 ## Le vide d'un ravin (« v ») : on y meurt.
-func hits_void(b: Rect2) -> bool:
+func hits_void(b: Array) -> bool:
 	var r := _cases(b)
 	for ty in range(r[2], r[3] + 1):
 		for tx in range(r[0], r[1] + 1):
@@ -80,29 +80,29 @@ func hits_void(b: Rect2) -> bool:
 	return false
 
 ## L'eau : on y tombe dès qu'on y met les pieds (4 px sous le haut de la case).
-func hits_water(b: Rect2) -> bool:
+func hits_water(b: Array) -> bool:
 	var r := _cases(b)
 	for ty in range(r[2], r[3] + 1):
 		for tx in range(r[0], r[1] + 1):
-			if at(tx, ty) == "~" and b.position.y + b.size.y > ty * TILE + 4:
+			if at(tx, ty) == "~" and b[1] + b[3] > ty * TILE + 4:
 				return true
 	return false
 
 ## Les pics ne tuent que dans leur moitié basse.
-func hits_spike(b: Rect2) -> bool:
+func hits_spike(b: Array) -> bool:
 	var r := _cases(b)
 	for ty in range(r[2], r[3] + 1):
 		for tx in range(r[0], r[1] + 1):
 			var c := at(tx, ty)
 			if c == "~":
-				if b.position.y + b.size.y > ty * TILE + 4:
+				if b[1] + b[3] > ty * TILE + 4:
 					return true
 				continue
 			if c != "^":
 				continue
 			var sx := tx * TILE + 3.0
 			var sy := ty * TILE + 8.0
-			if b.position.x < sx + TILE - 6 and b.position.x + b.size.x > sx and b.position.y < sy + 8 and b.position.y + b.size.y > sy:
+			if b[0] < sx + TILE - 6 and b[0] + b[2] > sx and b[1] < sy + 8 and b[1] + b[3] > sy:
 				return true
 	return false
 

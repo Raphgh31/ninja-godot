@@ -77,7 +77,7 @@ var fall_from := 0.0
 var last_fall := 0.0
 var hp := 5
 var invuln := 0.0
-var safe := Vector2.ZERO
+var safe := [0.0, 0.0]      # (64 bits, comme le JS)
 var attack_id := 0
 var breathed := false
 var fx_done := ""
@@ -114,7 +114,7 @@ func respawn(instant := false) -> void:
 	energy.reset()
 	hp = HEALTH.max
 	invuln = 0.0
-	safe = Vector2(x, y)
+	safe = [x, y]
 	if not instant:
 		emit("respawn")
 	set_state("idle" if instant else "respawn")
@@ -216,11 +216,11 @@ func emit(nom: String, data := {}) -> void:
 	evenements.append([nom, d])
 
 func wall_side() -> int:
-	var b := box()
-	var y0 := floori((b.position.y + 2) / TILE)
-	var y1 := floori((b.position.y + b.size.y - 3) / TILE)
-	var lx := floori((b.position.x - 2) / TILE)
-	var rx := floori((b.position.x + b.size.x + 1) / TILE)
+	var b: Array = box()
+	var y0 := floori((b[1] + 2) / TILE)
+	var y1 := floori((b[1] + b[3] - 3) / TILE)
+	var lx := floori((b[0] - 2) / TILE)
+	var rx := floori((b[0] + b[2] + 1) / TILE)
 	for ty in range(y0, y1 + 1):
 		if level.solid(rx, ty):
 			return 1
@@ -229,11 +229,11 @@ func wall_side() -> int:
 	return 0
 
 func wall_near(gap: float) -> bool:
-	var b := box()
-	var y0 := floori((b.position.y + 2) / TILE)
-	var y1 := floori((b.position.y + b.size.y - 3) / TILE)
-	var l0 := floori((b.position.x - gap) / TILE)
-	var r1 := floori((b.position.x + b.size.x + gap) / TILE)
+	var b: Array = box()
+	var y0 := floori((b[1] + 2) / TILE)
+	var y1 := floori((b[1] + b[3] - 3) / TILE)
+	var l0 := floori((b[0] - gap) / TILE)
+	var r1 := floori((b[0] + b[2] + gap) / TILE)
 	for ty in range(y0, y1 + 1):
 		for tx in range(l0, r1 + 1):
 			if level.solid(tx, ty):
@@ -241,8 +241,8 @@ func wall_near(gap: float) -> bool:
 	return false
 
 func wall_tile(side: int) -> int:
-	var b := box()
-	return floori((b.position.x + b.size.x + 1) / TILE) if side > 0 else floori((b.position.x - 2) / TILE)
+	var b: Array = box()
+	return floori((b[0] + b[2] + 1) / TILE) if side > 0 else floori((b[0] - 2) / TILE)
 
 func can_wall_jump(side: int) -> bool:
 	var j = last_wall_jump
@@ -262,13 +262,14 @@ func wall_jump(side: int) -> void:
 	set_state("wall_jump")
 	flip_used = true
 
-## Boîte de collision selon l'état (kage.json, relative à la cellule).
-func box() -> Rect2:
+## Boîte de collision selon l'état (kage.json, relative à la cellule) : [x, y, l, h] en nombres 64 bits
+## (un Rect2 de Godot est en 32 bits : 304 y devenait 303,99998 et changeait de case).
+func box() -> Array:
 	var hb: Dictionary = meta.hitbox
 	var hh: Dictionary = hb.slide if state == "slide" else hb.dash if state == "dash" else hb.default
 	var pv: Dictionary = meta.pivot
 	var ox: float = hh.x - pv.x if facing > 0 else pv.x - (hh.x + hh.w)
-	return Rect2(x + ox, y - pv.y + hh.y, hh.w, hh.h)
+	return [x + ox, y - pv.y + hh.y, float(hh.w), float(hh.h)]
 
 ## Un pas de physique (1/120 s). `inp` : is_held(a), was_pressed(a) (scripts/entrees.gd, ou un script de test).
 func update(dt: float, inp) -> void:
@@ -436,12 +437,12 @@ func update(dt: float, inp) -> void:
 		die()
 	elif level.hits_spike(box()):
 		if hurt(SPIKE_DAMAGE, x - facing) and state != "death":
-			x = safe.x
-			y = safe.y
+			x = safe[0]
+			y = safe[1]
 			vx = 0.0
 			vy = 0.0
 	elif on_ground and state != "hurt":
-		safe = Vector2(x, y)
+		safe = [x, y]
 	energy.update(dt,
 		on_ground and (state == "sprint" or state == "run") and absf(vx) > 10.0,
 		on_ground and state == "sprint",
@@ -650,11 +651,11 @@ func frappe() -> Rect2:
 	return Rect2(x + ox, y - pv.y + a.y, a.w, a.h)
 
 func ceiling_above() -> bool:
-	var b := box()
+	var b: Array = box()
 	var full: Dictionary = meta.hitbox.default
 	var top: float = y - meta.pivot.y + full.y
-	var xx := b.position.x
-	while xx < b.position.x + b.size.x:
+	var xx: float = b[0]
+	while xx < b[0] + b[2]:
 		if level.solid(floori(xx / TILE), floori(top / TILE)):
 			return true
 		xx += 4.0
@@ -664,41 +665,41 @@ func move(dt: float) -> void:
 	var lv := level
 	# horizontal
 	x += vx * dt
-	var b := box()
-	var y0 := floori(b.position.y / TILE)
-	var y1 := floori((b.position.y + b.size.y - 1) / TILE)
+	var b: Array = box()
+	var y0 := floori(b[1] / TILE)
+	var y1 := floori((b[1] + b[3] - 1) / TILE)
 	if vx > 0.0:
-		var tx := floori((b.position.x + b.size.x) / TILE)
+		var tx := floori((b[0] + b[2]) / TILE)
 		for ty in range(y0, y1 + 1):
 			if lv.solid(tx, ty):
-				x -= b.position.x + b.size.x - tx * TILE
+				x -= b[0] + b[2] - tx * TILE
 				vx = 0.0
 				break
 	elif vx < 0.0:
-		var tx := floori(b.position.x / TILE)
+		var tx := floori(b[0] / TILE)
 		for ty in range(y0, y1 + 1):
 			if lv.solid(tx, ty):
-				x += (tx + 1) * TILE - b.position.x
+				x += (tx + 1) * TILE - b[0]
 				vx = 0.0
 				break
 	# vertical
 	y += vy * dt
 	b = box()
-	var x0 := floori(b.position.x / TILE)
-	var x1 := floori((b.position.x + b.size.x - 1) / TILE)
+	var x0 := floori(b[0] / TILE)
+	var x1 := floori((b[0] + b[2] - 1) / TILE)
 	on_ground = false
 	if vy >= 0.0:
-		var ty := floori((b.position.y + b.size.y) / TILE)
+		var ty := floori((b[1] + b[3]) / TILE)
 		for tx in range(x0, x1 + 1):
-			if (lv.solid(tx, ty) or lv.ledge(tx, ty)) and b.position.y + b.size.y - vy * dt <= ty * TILE + 1:
-				y -= b.position.y + b.size.y - ty * TILE
+			if (lv.solid(tx, ty) or lv.ledge(tx, ty)) and b[1] + b[3] - vy * dt <= ty * TILE + 1:
+				y -= b[1] + b[3] - ty * TILE
 				vy = 0.0
 				on_ground = true
 				break
 	else:
-		var ty := floori(b.position.y / TILE)
+		var ty := floori(b[1] / TILE)
 		for tx in range(x0, x1 + 1):
 			if lv.solid(tx, ty):
-				y += (ty + 1) * TILE - b.position.y
+				y += (ty + 1) * TILE - b[1]
 				vy = 0.0
 				break

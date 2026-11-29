@@ -19,6 +19,8 @@ func _init() -> void:
 		var ts := tileset()
 		ninja()
 		salle("terrain", "res://scenes/salle_essai.tscn", ts)
+		if FileAccess.file_exists("res://assets/potager/01/potager.json"):
+			potager("01", ts)
 	quit()
 
 func px(img: Image, x: int, y: int, w: int, h: int, c: String) -> void:
@@ -102,7 +104,9 @@ func ninja() -> void:
 ## La TileMapLayer d'une carte exportée (visible ou non).
 func couche(id: String, ts: TileSet, visible: bool) -> TileMapLayer:
 	var carte: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % id))
-	var rows: Array = carte.map
+	return couche_de(carte.map, ts, visible)
+
+func couche_de(rows: Array, ts: TileSet, visible: bool) -> TileMapLayer:
 	var l := TileMapLayer.new()
 	l.name = "Cases"
 	l.tile_set = ts
@@ -123,6 +127,124 @@ func couche(id: String, ts: TileSet, visible: bool) -> TileMapLayer:
 			if i >= 0:
 				l.set_cell(Vector2i(x, y), 0, Vector2i(i, 0))
 	return l
+
+func sprite(nom: String, tex: String, pos: Vector2) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.name = nom
+	s.texture = load(tex)
+	s.centered = false
+	s.position = pos
+	return s
+
+func plan(nom: String, p: Dictionary, tex: String, premier := false) -> Node2D:
+	var n := Node2D.new()
+	n.name = nom
+	n.set_script(load("res://scripts/potager/plan.gd"))
+	n.fx = p.fx
+	n.fy = p.get("fy", 0.0)
+	n.off = p.get("off", 0.0)
+	n.base = p.get("base", 0.0)
+	n.hauteur = p.h
+	n.premier_plan = premier
+	n.add_child(sprite("Bande", tex, Vector2.ZERO))
+	return n
+
+func dessin(role: String) -> Node2D:
+	var n := Node2D.new()
+	n.name = role.capitalize().replace(" ", "")
+	n.set_script(load("res://scripts/potager/dessin_fond.gd"))
+	n.role = role
+	return n
+
+## Une zone du Potager, à partir de l'export du jeu JS (assets/potager/<zone>/potager.json).
+func potager(zone: String, ts: TileSet) -> void:
+	var dos := "res://assets/potager/%s/" % zone
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dos + "potager.json"))
+	var racine := Node2D.new()
+	racine.name = "PotagerZone" + zone
+	racine.set_script(load("res://scripts/potager/jeu_potager.gd"))
+	racine.dossier = dos
+	# le paysage (calque derrière le monde), dans l'ordre de Backdrop.draw
+	var fond := CanvasLayer.new()
+	fond.name = "Fond"
+	fond.layer = -1
+	fond.set_script(load("res://scripts/potager/fond_potager.gd"))
+	var ciel := sprite("Ciel", dos + d.ciel, Vector2.ZERO)
+	ciel.scale = Vector2(448 / 4.0, 1)
+	fond.add_child(ciel)
+	fond.add_child(dessin("nuages_hauts"))
+	fond.add_child(plan("Far", d.plans.far, dos + d.plans.far.image))
+	fond.add_child(dessin("oiseaux"))
+	fond.add_child(dessin("nuages_bas"))
+	for nom in ["mid", "foot", "village"]:
+		fond.add_child(plan(nom.capitalize(), d.plans[nom], dos + d.plans[nom].image))
+	fond.add_child(dessin("fumees"))
+	fond.add_child(plan("Near", d.plans.near, dos + d.plans.near.image))
+	fond.add_child(dessin("haie"))
+	fond.add_child(dessin("voiles"))
+	racine.add_child(fond)
+	# le monde : la colline au loin, le terrain arrière, les caisses
+	for i in d.collines.size():
+		racine.add_child(sprite("Colline%d" % i, dos + d.collines[i].image, Vector2(d.collines[i].x, 0)))
+	var arriere := Node2D.new()
+	arriere.name = "Arriere"
+	var avant := Node2D.new()
+	avant.name = "Avant"
+	var fin := 0
+	for t in d.tranches:
+		arriere.add_child(sprite("Tranche%d" % t.i, dos + t.back, Vector2(t.x, 0)))
+		if t.front != null:
+			avant.add_child(sprite("Tranche%d" % t.i, dos + t.front, Vector2(t.x, 0)))
+		fin = maxi(fin, int(t.x) + int(d.tranche))
+	racine.add_child(arriere)
+	var caisses := Node2D.new()
+	caisses.name = "Caisses"
+	for c in d.crates:
+		if c.tx * 16 < fin:
+			caisses.add_child(sprite("Caisse", dos + d.caisse, Vector2(c.tx * 16, c.ty * 16)))
+	racine.add_child(caisses)
+	# la collision : la carte coupée à la fin des tranches exportées (au-delà, un mur : at() rend « # »)
+	var cols := fin / 16
+	var rows := []
+	for r in d.map:
+		rows.append((r as String).substr(0, cols))
+	var sy := int(d.spawn.y / 16) - 1
+	var sx := int(d.spawn.x / 16)
+	rows[sy] = (rows[sy] as String).substr(0, sx) + "S" + (rows[sy] as String).substr(sx + 1)
+	racine.add_child(couche_de(rows, ts, false))
+	var ombre := Node2D.new()
+	ombre.name = "Ombre"
+	ombre.set_script(load("res://scripts/potager/ombre.gd"))
+	racine.add_child(ombre)
+	racine.add_child(load("res://scenes/ninja.tscn").instantiate())
+	racine.add_child(avant)
+	var pp := CanvasLayer.new()
+	pp.name = "PremierPlan"
+	pp.layer = 1
+	pp.add_child(plan("Fore", d.plans.fore, dos + d.plans.fore.image, true))
+	racine.add_child(pp)
+	var cam := Camera2D.new()
+	cam.name = "Camera"
+	cam.set_script(load("res://scripts/camera_cam.gd"))
+	racine.add_child(cam)
+	var en := Node.new()
+	en.name = "Entrees"
+	en.set_script(load("res://scripts/entrees.gd"))
+	racine.add_child(en)
+	var ui := CanvasLayer.new()
+	ui.name = "Interface"
+	ui.layer = 2
+	var hud := Node2D.new()
+	hud.name = "Hud"
+	hud.set_script(load("res://scripts/hud.gd"))
+	ui.add_child(hud)
+	racine.add_child(ui)
+	posseder(racine, racine)
+	var ps := PackedScene.new()
+	ps.pack(racine)
+	var chemin := "res://scenes/potager_zone%s.tscn" % zone
+	ResourceSaver.save(ps, chemin)
+	print("%s : %d tranches, %d cases de large" % [chemin, d.tranches.size(), cols])
 
 func salle(id: String, chemin: String, ts: TileSet) -> void:
 	var racine := Node2D.new()

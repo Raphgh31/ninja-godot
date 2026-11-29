@@ -17,6 +17,7 @@ var kage: Kage
 var args := PackedStringArray()
 var pilote = null       # parcours automatique (mesures, démo)
 var _etat_avant := ""
+var temps := 0.0        # horloge du monde (level.time du JS) : nuages, oiseaux, fumées
 
 func _ready() -> void:
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/kage/kage_donnees.json"))
@@ -31,6 +32,7 @@ func _ready() -> void:
 	if fond:
 		fond.level = level
 		fond.camera = camera
+	_brancher_decor()
 	args = OS.get_cmdline_user_args()
 	if "--demo" in args or "--mesure-fps" in args:
 		pilote = Pilote.new()
@@ -42,11 +44,35 @@ func _ready() -> void:
 		_mesurer(float(args[args.find("--mesure-fps") + 1]))
 	_afficher()
 
+## Décor propre à une scène (le Potager le surcharge).
+func _brancher_decor() -> void:
+	pass
+
+## Sol sous la colonne de x (première case pleine ou passerelle depuis le haut) : pour poser le ninja.
+func sol_en(x: float) -> float:
+	var tx := floori(x / 16.0)
+	for ty in level.h:
+		if level.solid(tx, ty) or level.ledge(tx, ty):
+			return ty * 16.0
+	return level.spawn.y
+
+const SCENES := ["res://scenes/potager_zone01.tscn", "res://scenes/salle_essai.tscn"]
+
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_H:
-		hud.debug = not hud.debug
+	if not (e is InputEventKey and e.pressed and not e.echo):
+		return
+	match e.physical_keycode:
+		KEY_H:      # (comme le JS) zones de collision et de frappe, images/s
+			hud.debug = not hud.debug
+		KEY_TAB:    # (essai) passer de la zone 1 du Potager à la salle d'essai, et retour
+			var i := SCENES.find(scene_file_path)
+			get_tree().change_scene_to_file(SCENES[(i + 1) % SCENES.size()])
+		KEY_F11:
+			var plein := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if plein else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func _physics_process(dt: float) -> void:
+	temps += dt
 	entrees.debut_pas()
 	kage.update(dt, pilote.appuis(kage) if pilote else entrees)
 	kage.evenements.clear()     # (sons et poussière : plus tard)
@@ -70,11 +96,16 @@ func _capturer() -> void:
 	set_physics_process(false)
 	if "--pose" in args:
 		kage.x = float(args[args.find("--pose") + 1])
-		kage.y = level.spawn.y
+		kage.y = sol_en(kage.x)
 		camera.snap()
+		camera.cam.x = Ninja.rnd(camera.cam.x)   # (caméra au pixel entier, comme capture_js.mjs)
+	temps = 1.0 / 120.0
 	await get_tree().create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(fichier)
+	if "--verbeux" in args:
+		for n in find_children("*", "Node2D", true, false):
+			if n is PlanParallaxe: print("%s : position=%s" % [n.name, n.position])
 	print("capture %s : ninja à (%.1f, %.1f), caméra (%d, %d)" % [fichier, kage.x, kage.y, camera.position.x, camera.position.y])
 	get_tree().quit()
 
