@@ -21,6 +21,7 @@ func _init() -> void:
 		salle("terrain", "res://scenes/salle_essai.tscn", ts)
 		if FileAccess.file_exists("res://assets/potager/01/potager.json"):
 			potager("01", ts)
+		crepuscule(ts)
 	quit()
 
 func px(img: Image, x: int, y: int, w: int, h: int, c: String) -> void:
@@ -245,6 +246,53 @@ func potager(zone: String, ts: TileSet) -> void:
 	var chemin := "res://scenes/potager_zone%s.tscn" % zone
 	ResourceSaver.save(ps, chemin)
 	print("%s : %d tranches, %d cases de large" % [chemin, d.tranches.size(), cols])
+
+## « Crépuscule au hameau » : l'essai du style lisse (le décor est peint au lancement par jeu_crepuscule.gd).
+## Grille : 84 × 16 cases, sol à la rangée 14 ; bûches (colonnes 18-19) et margelle du puits (35-36) d'une case.
+func crepuscule(ts: TileSet) -> void:
+	var rows := []
+	for y in 16:
+		var l := ""
+		for x in 84:
+			var c := "."
+			if y >= 14 or x == 0 or x == 83:
+				c = "#"
+			elif y == 13 and x in [18, 19, 35, 36]:
+				c = "%"
+			elif y == 13 and x == 13:
+				c = "S"
+			l += c
+		rows.append(l)
+	var racine := Node2D.new()
+	racine.name = "Crepuscule"
+	racine.set_script(load("res://scripts/crepuscule/jeu_crepuscule.gd"))
+	racine.add_child(couche_de(rows, ts, false))
+	var ombre := Node2D.new()
+	ombre.name = "Ombre"
+	ombre.set_script(load("res://scripts/potager/ombre.gd"))
+	racine.add_child(ombre)
+	racine.add_child(load("res://scenes/ninja.tscn").instantiate())
+	var cam := Camera2D.new()
+	cam.name = "Camera"
+	cam.set_script(load("res://scripts/camera_cam.gd"))
+	racine.add_child(cam)
+	var en := Node.new()
+	en.name = "Entrees"
+	en.set_script(load("res://scripts/entrees.gd"))
+	racine.add_child(en)
+	var ui := CanvasLayer.new()
+	ui.name = "Interface"
+	ui.layer = 3
+	var hud := Node2D.new()
+	hud.name = "Hud"
+	hud.set_script(load("res://scripts/hud.gd"))
+	ui.add_child(hud)
+	racine.add_child(ui)
+	posseder(racine, racine)
+	var ps := PackedScene.new()
+	ps.pack(racine)
+	ResourceSaver.save(ps, "res://scenes/crepuscule.tscn")
+	print("res://scenes/crepuscule.tscn")
 
 func salle(id: String, chemin: String, ts: TileSet) -> void:
 	var racine := Node2D.new()

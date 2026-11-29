@@ -34,6 +34,10 @@ func _ready() -> void:
 		fond.camera = camera
 	_brancher_decor()
 	args = OS.get_cmdline_user_args()
+	if "--depart" in args:      # (essais : départ ailleurs, en px)
+		kage.x = float(args[args.find("--depart") + 1])
+		kage.y = sol_en(kage.x)
+		camera.snap()
 	if "--demo" in args or "--mesure-fps" in args:
 		pilote = Pilote.new()
 	if "--sans-vsync" in args:
@@ -64,7 +68,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	match e.physical_keycode:
 		KEY_H:      # (comme le JS) zones de collision et de frappe, images/s
 			hud.debug = not hud.debug
-		KEY_TAB:    # (essai) passer de la zone 1 du Potager à la salle d'essai, et retour
+		KEY_TAB:    # (essai) zone 1 du Potager ↔ salle d'essai (le crépuscule lisse, mis de côté : scenes/crepuscule.tscn)
 			var i := SCENES.find(scene_file_path)
 			get_tree().change_scene_to_file(SCENES[(i + 1) % SCENES.size()])
 		KEY_F11:
@@ -74,7 +78,11 @@ func _unhandled_input(e: InputEvent) -> void:
 func _physics_process(dt: float) -> void:
 	temps += dt
 	entrees.debut_pas()
+	var t_us := Time.get_ticks_usec()
 	kage.update(dt, pilote.appuis(kage) if pilote else entrees)
+	t_us = Time.get_ticks_usec() - t_us
+	if t_us > 20000 and "--mesure-fps" in args:
+		print("PAS LENT : kage.update %.1f ms (état %s, x=%.0f)" % [t_us / 1000.0, kage.state, kage.x])
 	kage.evenements.clear()     # (sons et poussière : plus tard)
 	# retour à la lanterne : coupe franche plutôt qu'un long travelling (snapCamera)
 	if kage.state == "respawn" and _etat_avant != "respawn":
@@ -111,6 +119,9 @@ func _capturer() -> void:
 
 func _mesurer(duree: float) -> void:
 	await get_tree().create_timer(1.0).timeout    # (le premier affichage passé)
+	while get("cuisson_en_cours") == true:     # (le décor cuit au chargement : on mesure le jeu, pas le chargement)
+		await get_tree().process_frame
+	await get_tree().create_timer(0.5).timeout
 	var images := 0
 	var pire := 0.0
 	var t0 := Time.get_ticks_usec()
@@ -119,6 +130,11 @@ func _mesurer(duree: float) -> void:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		pire = maxf(pire, (now - avant) / 1000.0)
+		if (now - avant) / 1000.0 > 50.0:
+			print("A-COUP %.0f ms à t=%.2f s : ninja %s x=%.0f, caméra x=%.0f, images %d ; calcul : process %.1f ms, physique %.1f ms ; objets %d, textures %.0f Mo" % [
+				(now - avant) / 1000.0, (now - t0) / 1e6, kage.state, kage.x, camera.cam.x, images,
+				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+				Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 		avant = now
 		images += 1
 	var s := (Time.get_ticks_usec() - t0) / 1e6
@@ -136,8 +152,10 @@ class Pilote:
 		t += 1.0 / 120.0
 		held.clear()
 		pressed.clear()
+		if "--pilote-immobile" in OS.get_cmdline_user_args():
+			return self
 		var phase := fmod(t, 8.0)
-		var d := "right" if phase < 4.0 else "left"
+		var d := "right" if phase < 4.0 or "--pilote-droite" in OS.get_cmdline_user_args() else "left"
 		held[d] = true
 		if fmod(t, 1.3) < 1.0 / 120.0:
 			pressed["jump"] = true

@@ -5,6 +5,7 @@ class_name Ninja
 extends Node2D
 
 var kage: Kage
+var arrondi := true      # au pixel de jeu (pixel art) ; false : au pixel d'écran (rendu lisse)
 @onready var sprite: AnimatedSprite2D = $Sprite
 
 ## Arrondi de Math.round du JS (la moitié va vers +∞, pas « loin de zéro »).
@@ -21,7 +22,7 @@ func brancher(k: Kage) -> void:
 ## Après les pas de physique d'une image : la pose et la place (comme draw() du JS, une fois par image).
 func afficher() -> void:
 	var k := kage
-	position = Vector2(rnd(k.x), rnd(k.y))
+	position = Vector2(rnd(k.x), rnd(k.y)) if arrondi else Vector2(k.x, k.y)
 	if sprite.animation != k.anim.nom:
 		sprite.animation = k.anim.nom
 	sprite.frame = k.anim.frame

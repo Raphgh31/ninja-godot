@@ -3,10 +3,10 @@
 [ext_resource type="Script" path="res://scripts/ninja.gd" id="1_4i837"]
 [ext_resource type="SpriteFrames" path="res://assets/kage/kage_frames.tres" id="2_kpdli"]
 
-[node name="Ninja" type="Node2D" unique_id=267163140]
+[node name="Ninja" type="Node2D" unique_id=1391615526]
 script = ExtResource("1_4i837")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=25816520]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=1593322287]
 sprite_frames = ExtResource("2_kpdli")
 animation = &"idle"
 centered = false

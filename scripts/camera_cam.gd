@@ -9,6 +9,7 @@ const CAM := {
 	"move": 0.6, "top": 0.1, "bottom": 0.97,
 }
 
+var arrondi := true      # false : position exacte (rendu lisse)
 var view_w := 448.0
 var view_h := 252.0
 var level: Niveau
@@ -103,4 +104,4 @@ func snap() -> void:
 
 ## Arrondie une seule fois, pour tout ce qui est dessiné.
 func afficher() -> void:
-	position = Vector2(Ninja.rnd(cam.x), Ninja.rnd(cam.y))
+	position = Vector2(Ninja.rnd(cam.x), Ninja.rnd(cam.y)) if arrondi else cam
