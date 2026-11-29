@@ -1,0 +1,4 @@
+﻿Étape 3e — coût de la matière (secteur, 1344×756, vsync coupée, 6 s de parcours, deux passes alternées)
+jour  : sans 3e 150,3 / 147,2 i/s (≈ 6,7 ms) ; avec végétation C + brume C 99,1 / 103,0 i/s (≈ 9,9 ms) → +3,2 ms
+matin : sans 3e 119,2 / 99,3 i/s (≈ 9,2 ms) ; avec 93,4 / 92,7 i/s (≈ 10,8 ms) → +1,5 ms
+La part principale : le shader d'herbe (recherche des brins). À alléger en premier par la qualité automatique (3g).

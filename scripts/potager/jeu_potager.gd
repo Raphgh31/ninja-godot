@@ -62,6 +62,19 @@ func _brancher_decor() -> void:
 	if vp != "A" and lg != null:
 		particules = Particules.new()
 		particules.installer(self, lumiere, vp, not "--particules-cpu" in a)
+	# étape 3e : la matière. Végétation au vent (« --vegetation A » : immobile comme le JS ; B, C, D : planche 3e)
+	var vv: String = a[a.find("--vegetation") + 1] if "--vegetation" in a else "C"      # (C : choix de Claude, 3e)
+	if vv != "A" and lg != null:
+		Vegetation.new().installer(self, vv)
+	# brume en nappes entre les plans (« --brume A » : celle du JS seule ; B, C, D : planche 3e)
+	var vb: String = a[a.find("--brume") + 1] if "--brume" in a else "C"      # (C : choix de Claude, 3e)
+	if vb != "A" and lg != null:
+		Brume.new().installer(self, lumiere, vb)
+	# rais de lumière qui suivent le soleil (« --rais A » : les rais peints du JS ; B, C, D : planche 3e ; posés avec
+	# l'image du jeu à part, _paysage_ecran)
+	var vr: String = a[a.find("--rais") + 1] if "--rais" in a else "A"
+	if vr != "A" and lg != null and not "--paysage-jeu" in a:
+		_rais_variante = vr
 	# essais : une lumière de test autour du ninja (dx,dy en px), l'état et l'image du ninja
 	if "--lumiere-test" in a:
 		var p := a[a.find("--lumiere-test") + 1].split(",")
@@ -102,6 +115,7 @@ func _brancher_decor() -> void:
 ##     panneau de test) restent dans la fenêtre, à sa résolution.
 var habillage: Node            # (tout ce qui est posé dans la fenêtre autour du jeu ; libéré avec la scène)
 var _deplacement := false
+var _rais_variante := ""
 
 func _paysage_ecran() -> void:
 	var root := get_tree().root
@@ -135,6 +149,9 @@ func _paysage_ecran() -> void:
 	_deplacement = true
 	reparent(vue, false)
 	_deplacement = false
+	# les rais de lumière ont besoin de l'image du jeu à part (son masque) : posés ici
+	if _rais_variante != "":
+		Rais.new().installer(self, lumiere, _rais_variante, habillage, vue.get_texture())
 
 ## Avant de changer de scène : la scène revient dans la fenêtre (change_scene_to_file l'y cherche) et l'habillage part.
 func changer_scene(chemin: String) -> void:
