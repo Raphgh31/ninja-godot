@@ -40,7 +40,7 @@ const J_DROITE := 14
 func _init() -> void:
 	var s := {
 		"application/config/name": "The Ninja Adventure (Godot)",
-		"application/run/main_scene": "res://scenes/main.tscn",
+		"application/run/main_scene": "res://scenes/salle_essai.tscn",
 		# image interne du jeu JS, fenêtre de départ ×3
 		"display/window/size/viewport_width": 448,
 		"display/window/size/viewport_height": 252,

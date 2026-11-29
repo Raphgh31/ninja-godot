@@ -1,0 +1,23 @@
+{
+  "_": "Mêmes appuis, pas par pas (1/120 s), rejoués dans le jeu JS (mesure_js.mjs) et dans Godot (mesure_godot.gd), sur la carte TERRAIN. Chaque segment : ticks, actions tenues (hold), actions appuyées au premier pas (press). start : position de départ (sinon le S de la carte).",
+  "scenarios": {
+    "saut_plein":   { "segments": [ { "ticks": 1, "hold": ["jump"], "press": ["jump"] }, { "ticks": 119, "hold": ["jump"] } ] },
+    "saut_coupe":   { "segments": [ { "ticks": 1, "hold": ["jump"], "press": ["jump"] }, { "ticks": 5, "hold": ["jump"] }, { "ticks": 114 } ] },
+    "saut_course":  { "segments": [ { "ticks": 90, "hold": ["right"], "press": ["right"] }, { "ticks": 1, "hold": ["right", "jump"], "press": ["jump"] }, { "ticks": 119, "hold": ["right", "jump"] } ] },
+    "saut_sprint":  { "segments": [ { "ticks": 90, "hold": ["right", "sprint"], "press": ["right", "sprint"] }, { "ticks": 1, "hold": ["right", "sprint", "jump"], "press": ["jump"] }, { "ticks": 119, "hold": ["right", "sprint", "jump"] } ] },
+    "dash":         { "segments": [ { "ticks": 1, "press": ["dash_right"] }, { "ticks": 89 } ] },
+    "dash_air":     { "segments": [ { "ticks": 1, "hold": ["jump"], "press": ["jump"] }, { "ticks": 29, "hold": ["jump"] }, { "ticks": 1, "hold": ["jump"], "press": ["dash_right"] }, { "ticks": 89, "hold": ["jump"] } ] },
+    "glissade":     { "segments": [ { "ticks": 60, "hold": ["right"], "press": ["right"] }, { "ticks": 1, "hold": ["right", "down"], "press": ["down"] }, { "ticks": 89, "hold": ["right"] } ] },
+    "saut_mural":   { "start": { "x": 1100, "y": 192 }, "segments": [ { "ticks": 30, "hold": ["right"], "press": ["right"] }, { "ticks": 1, "hold": ["right", "jump"], "press": ["jump"] }, { "ticks": 59, "hold": ["right"] }, { "ticks": 1, "hold": ["right", "jump"], "press": ["jump"] }, { "ticks": 119, "hold": ["jump"] } ] },
+    "salto":        { "segments": [ { "ticks": 1, "hold": ["jump", "right"], "press": ["jump", "right"] }, { "ticks": 24, "hold": ["right"] }, { "ticks": 1, "hold": ["right", "jump"], "press": ["jump"] }, { "ticks": 174, "hold": ["right", "jump"] } ] },
+    "salto_arriere":{ "segments": [ { "ticks": 1, "hold": ["jump", "right"], "press": ["jump", "right"] }, { "ticks": 24, "hold": ["right"] }, { "ticks": 1, "hold": ["left", "jump"], "press": ["jump", "left"] }, { "ticks": 174, "hold": ["left", "jump"] } ] },
+    "coup_salto":   { "segments": [ { "ticks": 1, "hold": ["jump", "right"], "press": ["jump", "right"] }, { "ticks": 24, "hold": ["right"] }, { "ticks": 1, "hold": ["right", "jump"], "press": ["jump"] }, { "ticks": 40, "hold": ["right"] }, { "ticks": 1, "hold": ["right"], "press": ["attack"] }, { "ticks": 133, "hold": ["right"] } ] },
+    "sabre_sol":    { "segments": [ { "ticks": 1, "press": ["attack"] }, { "ticks": 89 } ] },
+    "sabre_air":    { "segments": [ { "ticks": 1, "hold": ["jump"], "press": ["jump"] }, { "ticks": 19, "hold": ["jump"] }, { "ticks": 1, "press": ["attack"] }, { "ticks": 119 } ] },
+    "coup_de_pied": { "segments": [ { "ticks": 30, "hold": ["right"], "press": ["right"] }, { "ticks": 1, "hold": ["right"], "press": ["kick"] }, { "ticks": 89, "hold": ["right"] } ] },
+    "pied_saute":   { "segments": [ { "ticks": 1, "hold": ["jump", "right"], "press": ["jump", "right"] }, { "ticks": 19, "hold": ["jump", "right"] }, { "ticks": 1, "hold": ["right"], "press": ["kick"] }, { "ticks": 119, "hold": ["right"] } ] },
+    "derapage":     { "segments": [ { "ticks": 90, "hold": ["right"], "press": ["right"] }, { "ticks": 1, "hold": ["left"], "press": ["left"] }, { "ticks": 89, "hold": ["left"] } ] },
+    "sprint_long":  { "segments": [ { "ticks": 1200, "hold": ["right", "sprint"], "press": ["right", "sprint"] } ] },
+    "parade":       { "segments": [ { "ticks": 1, "press": ["parry"] }, { "ticks": 89 } ] }
+  }
+}

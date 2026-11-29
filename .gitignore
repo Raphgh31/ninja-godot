@@ -10,3 +10,8 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# outils Node
+node_modules/
+# trajectoires régénérées par les tests
+tests/traces_*.json

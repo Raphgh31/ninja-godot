@@ -1,0 +1,43 @@
+[gd_resource type="TileSet" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/niveaux/cases.png" id="1_givbr"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_se1bg"]
+texture = ExtResource("1_givbr")
+0:0/0 = 0
+0:0/0/custom_data_0 = "#"
+1:0/0 = 0
+1:0/0/custom_data_0 = "#"
+2:0/0 = 0
+2:0/0/custom_data_0 = "^"
+3:0/0 = 0
+3:0/0/custom_data_0 = "-"
+4:0/0 = 0
+4:0/0/custom_data_0 = "~"
+5:0/0 = 0
+5:0/0/custom_data_0 = "v"
+6:0/0 = 0
+6:0/0/custom_data_0 = "="
+7:0/0 = 0
+7:0/0/custom_data_0 = "|"
+8:0/0 = 0
+8:0/0/custom_data_0 = "%"
+9:0/0 = 0
+9:0/0/custom_data_0 = "B"
+10:0/0 = 0
+10:0/0/custom_data_0 = "_"
+11:0/0 = 0
+11:0/0/custom_data_0 = "K"
+12:0/0 = 0
+12:0/0/custom_data_0 = "D"
+13:0/0 = 0
+13:0/0/custom_data_0 = "J"
+14:0/0 = 0
+14:0/0/custom_data_0 = "Q"
+15:0/0 = 0
+15:0/0/custom_data_0 = "S"
+
+[resource]
+custom_data_layer_0/name = "case"
+custom_data_layer_0/type = 4
+sources/0 = SubResource("TileSetAtlasSource_se1bg")
