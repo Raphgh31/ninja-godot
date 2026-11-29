@@ -5,6 +5,8 @@ extends "res://scripts/jeu.gd"
 
 @export var dossier := "res://assets/potager/01/"
 
+const GAIN_RELIEF := 1.5      # énergie des lanternes et des ryō avec le relief du décor (même clarté qu'en D sans relief)
+
 var lumiere: Lumiere
 var panneau: Node2D
 
@@ -29,16 +31,22 @@ func _brancher_decor() -> void:
 	# étape 3b : la lumière dynamique de Godot. Variante D retenue par Raph (par défaut) ; « --variante A » : la
 	# lumière du jeu JS seule (référence), B ou C : les autres variantes de la planche
 	var variante: String = a[a.find("--variante") + 1] if "--variante" in a else "D"
+	var lg: LumiereGodot = null
 	if variante != "A":
-		var lg := LumiereGodot.new()
+		lg = LumiereGodot.new()
 		lg.name = "LumiereGodot"
 		add_child(lg)
 		lg.installer(self, lumiere, variante)
-	# étape 3c : le volume (normal maps) du ninja et du décor
-	if "--relief" in a:
-		Relief.ninja(ninja.sprite, a[a.find("--relief") + 1])
-	if "--relief-decor" in a:
-		Relief.decor([$Arriere, $Avant])
+	# étape 3c : le volume (normal maps) du ninja et du décor. Retenu par Raph : « mélange » pour le ninja et relief
+	# du décor (par défaut avec la lumière de Godot) ; « --relief aucun|silhouette|zones » et « --sans-relief-decor »
+	# pour comparer
+	if variante != "A":
+		var methode: String = a[a.find("--relief") + 1] if "--relief" in a else "melange"
+		if methode != "aucun":
+			Relief.ninja(ninja.sprite, methode)
+		if not "--sans-relief-decor" in a:
+			lg.gain = GAIN_RELIEF
+			Relief.decor([$Arriere, $Avant])
 	# essais : une lumière de test autour du ninja (dx,dy en px), l'état et l'image du ninja
 	if "--lumiere-test" in a:
 		var p := a[a.find("--lumiere-test") + 1].split(",")

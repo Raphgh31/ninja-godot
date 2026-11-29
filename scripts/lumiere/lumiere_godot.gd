@@ -1,4 +1,4 @@
-# La lumière DYNAMIQUE de Godot (étape 3b), posée sur la référence fidèle (lumiere.gd) : elle remplace la nuit
+﻿# La lumière DYNAMIQUE de Godot (étape 3b), posée sur la référence fidèle (lumiere.gd) : elle remplace la nuit
 # peinte du JS (ombre percée de flaques) et ses halos par de vraies lumières 2D.
 #   - CanvasModulate : la teinte du monde selon l'heure (le fond garde sa propre nuit : autre canevas) ;
 #   - PointLight2D : lanterne de sauvegarde (flamme qui vacille), petites lumières des ryō ;
@@ -24,6 +24,9 @@ const REGLAGES := {
 		"ombres": true, "filtre": Light2D.SHADOW_FILTER_PCF5, "lune": 0.28, "soleil": 0.5, "halo": 0.8},
 }
 
+const HAUTEUR := 40.0      # hauteur des lumières ponctuelles au-dessus du plan (px), pour le relief
+
+var gain := 1.0      # énergie en plus quand le relief est posé (la lumière éclaire de biais : il faut la compenser)
 var lum: Lumiere
 var jeu: Node
 var v: Dictionary
@@ -59,6 +62,7 @@ func installer(scene: Node, l: Lumiere, var_: String) -> void:
 	astre.name = "Astre"
 	astre.blend_mode = Light2D.BLEND_MODE_ADD
 	astre.shadow_enabled = false
+	astre.height = 0.6
 	scene.add_child(astre)
 	if v.ombres:
 		_occulteurs()
@@ -71,6 +75,7 @@ func _lumiere(pos: Vector2, c: Color, energie: float, portee: float) -> PointLig
 	l.color = c
 	l.energy = energie
 	l.blend_mode = Light2D.BLEND_MODE_ADD
+	l.height = HAUTEUR      # (relief : la lumière vient d'au-dessus du décor, pas à plat, sinon tout s'éteint)
 	l.shadow_enabled = v.ombres
 	l.shadow_filter = v.filtre
 	l.shadow_filter_smooth = 1.0
@@ -159,11 +164,11 @@ func _process(_d: float) -> void:
 	for e in lanternes:
 		var l: PointLight2D = e[0]
 		var fl := 0.92 + 0.05 * sin(t * 7.3 + e[1]) + 0.03 * sin(t * 13.1 + e[1] * 0.7)
-		l.energy = v.lanterne * fl * (0.35 + 0.65 * n)
+		l.energy = v.lanterne * gain * fl * (0.35 + 0.65 * n)
 		l.texture_scale = v.portee * (0.98 + 0.02 * sin(t * 5.1 + e[1]))
 	for p in pieces:
 		pieces[p].visible = not p.prise
-		pieces[p].energy = v.pieces * (0.3 + 0.7 * n)
+		pieces[p].energy = v.pieces * gain * (0.3 + 0.7 * n)
 	# l'astre : la lune la nuit (froide, haute), le soleil bas le soir (chaud, rasant)
 	if n > 0.5:
 		astre.color = Color("#9fb4ff")
