@@ -24,6 +24,7 @@ var vitesse := 1.0             # avance rapide (panneau de test)
 var qualite := 2               # 2 : tout ; 1 : sans les rais ; 0 : ni rais ni poussières (comme le JS)
 var lumieres_godot := false    # étape 3b : de vraies lumières 2D remplacent la nuit peinte et les halos
 var lanternes_allumees := false
+var halo_godot := 0.0           # étape 3b : halo des lanternes allumées (calque « écran »), force
 
 var mat_nuit := ShaderMaterial.new()
 var mat_plans := ShaderMaterial.new()
@@ -394,6 +395,15 @@ func _dessiner_calque(ci: CanvasItem) -> void:
 		ci.draw_texture_rect(grad_bas, Rect2(soleil.x - R, soleil.y - R, R * 2, R * 2), false, Color(soleil.glow, 0.28 * a))
 		if soleil.dawn:
 			brumes(ci, camr.x + 700.0, time, Color8(255, 200, 150), H * 0.74, H * 0.86, 0.9, 0.14 * soleil.k)
+	# étape 3b : la lueur de la flamme des lanternes allumées, posée en « écran » (la nuit du monde ne l'éteint pas)
+	if lumieres_godot and lanternes_allumees:
+		for c in d.checkpoints:
+			var x: float = c.x - camr.x
+			var y: float = c.y - 28.0 - camr.y
+			var fl := 0.9 + 0.1 * sin(time * 6.3 + c.x * 0.1) * sin(time * 3.1 + c.y)
+			for k in 2:
+				var R := 46.0 if k == 0 else 14.0
+				ci.draw_texture_rect(grad_halo, Rect2(x - R, y - R, R * 2, R * 2), false, Color(1, 1, 1, halo_godot * fl * (0.55 if k == 0 else 1.0) * (0.3 + 0.7 * n)))
 	# halos des lanternes (étape 3b : remplacés par les PointLight2D)
 	for s in ([] if lumieres_godot else sources):
 		var x: float = s.x - camr.x

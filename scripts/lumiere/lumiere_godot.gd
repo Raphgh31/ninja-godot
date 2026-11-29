@@ -12,12 +12,16 @@ class_name LumiereGodot
 extends Node
 
 const REGLAGES := {
-	"B": {"nuit": Color(0.46, 0.5, 0.74), "soir": Color(1.0, 0.9, 0.84), "lanterne": 1.15, "portee": 1.5, "pieces": 0.35,
-		"ombres": false, "filtre": Light2D.SHADOW_FILTER_NONE, "lune": 0.0, "soleil": 0.0},
-	"C": {"nuit": Color(0.3, 0.33, 0.56), "soir": Color(0.94, 0.8, 0.72), "lanterne": 1.7, "portee": 1.9, "pieces": 0.45,
-		"ombres": true, "filtre": Light2D.SHADOW_FILTER_NONE, "lune": 0.22, "soleil": 0.35},
-	"D": {"nuit": Color(0.27, 0.3, 0.52), "soir": Color(0.92, 0.78, 0.72), "lanterne": 1.55, "portee": 2.1, "pieces": 0.5,
-		"ombres": true, "filtre": Light2D.SHADOW_FILTER_PCF5, "lune": 0.16, "soleil": 0.3},
+	# B discrète : la nuit du JS, mais la lanterne éclaire vraiment le décor (lumière additive), sans ombres
+	"B": {"nuit": Color(0.42, 0.46, 0.7), "soir": Color(1.0, 0.9, 0.84), "lanterne": 0.9, "portee": 1.7, "pieces": 0.5,
+		"ombres": false, "filtre": Light2D.SHADOW_FILTER_NONE, "lune": 0.0, "soleil": 0.0, "halo": 0.25},
+	# C affirmée : nuit profonde, lanterne qui découpe le décor, ombres portées nettes (terrain, poteau, ninja)
+	"C": {"nuit": Color(0.2, 0.23, 0.42), "soir": Color(0.88, 0.72, 0.66), "lanterne": 1.5, "portee": 2.0, "pieces": 0.9,
+		"ombres": true, "filtre": Light2D.SHADOW_FILTER_NONE, "lune": 0.2, "soleil": 0.45, "halo": 0.5},
+	# D (choix de Claude) : comme C, ombres au bord adouci d'un pixel (PCF5), lune froide qui dessine les reliefs,
+	# halo additif plus large autour de la flamme
+	"D": {"nuit": Color(0.18, 0.21, 0.4), "soir": Color(0.86, 0.7, 0.66), "lanterne": 1.6, "portee": 2.3, "pieces": 1.0,
+		"ombres": true, "filtre": Light2D.SHADOW_FILTER_PCF5, "lune": 0.28, "soleil": 0.5, "halo": 0.8},
 }
 
 var lum: Lumiere
@@ -39,6 +43,7 @@ func installer(scene: Node, l: Lumiere, var_: String) -> void:
 	# la nuit peinte du JS et ses halos laissent la place aux vraies lumières
 	lum.mat_nuit.set_shader_parameter("nb", 0)
 	lum.lumieres_godot = true
+	lum.halo_godot = v.halo
 	modulation = CanvasModulate.new()
 	modulation.name = "TeinteHeure"
 	scene.add_child(modulation)
@@ -69,29 +74,23 @@ func _lumiere(pos: Vector2, c: Color, energie: float, portee: float) -> PointLig
 	l.shadow_enabled = v.ombres
 	l.shadow_filter = v.filtre
 	l.shadow_filter_smooth = 1.0
-	l.shadow_color = Color(0, 0, 0, 0.85)
+	l.shadow_color = Color(0.02, 0.02, 0.06, 0.7)
+	# masques : la lumière éclaire le décor (calque 1) et le ninja (calque 2) ; seul le décor reçoit les ombres
+	# (le ninja ne doit pas être dans sa propre ombre)
+	l.range_item_cull_mask = 1 | 2
+	l.shadow_item_cull_mask = 1
 	jeu.add_child(l)
 	return l
 
-## Ombres portées : le terrain (cases pleines, par rangées fusionnées), les poteaux des lanternes, le ninja.
+## Ombres portées : les poteaux des lanternes et le ninja, sur le décor derrière eux. (Le terrain n'en projette
+## pas : peint dans les mêmes tranches que le décor, il s'ombrerait lui-même et se zébrerait.)
 func _occulteurs() -> void:
-	var lv: Niveau = jeu.level
 	var oc := Node2D.new()
 	oc.name = "Occulteurs"
 	jeu.add_child(oc)
-	for ty in lv.h:
-		var tx := 0
-		while tx < lv.w:
-			if not lv.solid(tx, ty):
-				tx += 1
-				continue
-			var a := tx
-			while tx < lv.w and lv.solid(tx, ty):
-				tx += 1
-			# seulement les cases qui touchent l'air (le dessus du sol, les bords) : l'intérieur ne projette rien
-			var r := Rect2(a * 16, ty * 16, (tx - a) * 16, 16)
-			if ty > 0 and not _rangee_pleine(lv, a, tx, ty - 1):
-				oc.add_child(_occ(r))
+	jeu.get_node("Ninja/Sprite").light_mask = 2
+	if "--test-ombre" in OS.get_cmdline_user_args():     # (essai : un grand bloc qui doit projeter une ombre)
+		oc.add_child(_occ(Rect2(1684, 250, 12, 30)))
 	for c in lum.d.checkpoints:
 		oc.add_child(_occ(Rect2(c.x - 1, c.y - 22, 3, 22)))
 	# le ninja : sa boîte de collision (9 × 22), qui suit le sens où il regarde
