@@ -1,0 +1,12 @@
+# Godot 4 : cache et imports régénérés (les fichiers .import, eux, sont gardés)
+.godot/
+/android/
+
+# exports
+/build/
+*.tmp
+
+# système
+Thumbs.db
+desktop.ini
+.DS_Store
