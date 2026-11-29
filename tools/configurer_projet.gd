@@ -57,9 +57,14 @@ func _init() -> void:
 		# moteur « Compatibilité » partout
 		"rendering/renderer/rendering_method": "gl_compatibility",
 		"rendering/renderer/rendering_method.mobile": "gl_compatibility",
-		# physique au pas fixe du jeu JS, affichage visé 60 images/s
+		# physique au pas fixe du jeu JS (src/main.js, frame()) : 120 Hz, sans interpolation,
+		# au plus 0,1 s rattrapée d'un coup (12 pas), aucun lissage du rythme des pas
 		"physics/common/physics_ticks_per_second": 120,
-		"application/run/max_fps": 60,
+		"physics/common/max_physics_steps_per_frame": 12,
+		"physics/common/physics_interpolation": false,
+		"physics/common/physics_jitter_fix": 0.0,
+		# affichage à la fréquence de l'écran (requestAnimationFrame) : pas de plafond, vsync
+		"application/run/max_fps": 0,
 	}
 	for k in s:
 		ProjectSettings.set_setting(k, s[k])

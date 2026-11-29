@@ -31,7 +31,9 @@ et décider si l'on continue avec Godot. Répondre en français.
   - image 448×252, fenêtre 1344×756, stretch `viewport` / `keep` / `integer` ;
   - filtre Nearest, snap 2D au pixel (transformations et sommets) ;
   - rendu `gl_compatibility` (aussi mobile) ;
-  - physique 120 Hz (pas fixe du jeu JS), affichage limité à 60 images/s, vsync.
+  - physique 120 Hz (pas fixe du jeu JS), sans interpolation, 12 pas au plus par image (0,1 s), sans « jitter fix » ;
+  - affichage **non plafonné** (`max_fps = 0`) + vsync : à la fréquence de l'écran, comme `requestAnimationFrame`.
+- À faire plus tard : la « qualité automatique » du JS (`perf.slow`, `lights.quality`) allège la lumière, jamais le jeu, sous 48 images/s.
 - Commandes (actions) : `gauche droite haut bas saut sabre coup_de_pied shuriken dash_gauche dash_droite sprint parade pause`, touches physiques et manette copiées de `input.js` et `gamepad.js`. **À faire dans le script du joueur** (la carte ne sait pas le dire) : dash au double appui ←← / →→ (0,25 s), sprint au stick à fond (0,93, relâché sous 0,8), « haut » au stick seulement s'il est plus vertical qu'horizontal, Rond = retour dans les menus.
 - Arborescence : `assets/` (images importées), `scenes/`, `scripts/`, `tools/` (conversion depuis le jeu JS, réglages), `tests/`, `docs/` (captures et notes par étape : `docs/etape0/`…).
 - Vérifier l'affichage : `Godot --path C:\Jeux\ninja-godot -- --capture <fichier.png>` (avec la scène de mire `scenes/main.tscn` tant qu'elle est la scène principale).
