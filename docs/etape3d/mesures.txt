@@ -1,0 +1,38 @@
+﻿Étape 3d — coût des particules (tools\mesurer_particules.ps1, 8 s de parcours, vsync coupée, Intel UHD, Compatibilité)
+nuit  A                      1344×756      225,1 i/s    4,44 ms/image  pire 16.9 ms
+nuit  A                      plein écran   187,1 i/s    5,34 ms/image  pire 16.9 ms
+nuit  B                      1344×756      167,8 i/s    5,96 ms/image  pire 15.1 ms
+nuit  B                      plein écran   172,0 i/s    5,81 ms/image  pire 17.2 ms
+nuit  C                      1344×756      157,8 i/s    6,34 ms/image  pire 15.4 ms
+nuit  C                      plein écran   159,4 i/s    6,27 ms/image  pire 18.0 ms
+nuit  D                      1344×756      175,6 i/s    5,69 ms/image  pire 20.7 ms
+nuit  D                      plein écran   176,6 i/s    5,66 ms/image  pire 28.8 ms
+nuit  B --particules-gpu     1344×756      196,6 i/s    5,09 ms/image  pire 17.4 ms
+nuit  B --particules-gpu     plein écran   199,0 i/s    5,03 ms/image  pire 17.9 ms
+nuit  C --particules-gpu     1344×756      187,2 i/s    5,34 ms/image  pire 19.6 ms
+nuit  C --particules-gpu     plein écran   188,4 i/s    5,31 ms/image  pire 22.8 ms
+nuit  D --particules-gpu     1344×756      179,8 i/s    5,56 ms/image  pire 22.0 ms
+nuit  D --particules-gpu     plein écran   177,1 i/s    5,65 ms/image  pire 26.9 ms
+jour  A                      1344×756      230,8 i/s    4,33 ms/image  pire 11.9 ms
+jour  A                      plein écran   225,4 i/s    4,44 ms/image  pire 15.1 ms
+jour  B                      1344×756      208,1 i/s    4,81 ms/image  pire 20.7 ms
+jour  B                      plein écran   178,1 i/s    5,61 ms/image  pire 14.9 ms
+jour  C                      1344×756      197,1 i/s    5,07 ms/image  pire 21.6 ms
+jour  C                      plein écran   200,6 i/s    4,99 ms/image  pire 23.6 ms
+jour  D                      1344×756      186,2 i/s    5,37 ms/image  pire 22.1 ms
+jour  D                      plein écran   186,1 i/s    5,37 ms/image  pire 20.3 ms
+jour  B --particules-gpu     1344×756      202,5 i/s    4,94 ms/image  pire 15.9 ms
+jour  B --particules-gpu     plein écran   203,7 i/s    4,91 ms/image  pire 17.9 ms
+jour  C --particules-gpu     1344×756      191,2 i/s    5,23 ms/image  pire 19.3 ms
+jour  C --particules-gpu     plein écran   192,2 i/s    5,20 ms/image  pire 26.9 ms
+jour  D --particules-gpu     1344×756      185,4 i/s    5,39 ms/image  pire 15.4 ms
+jour  D --particules-gpu     plein écran   188,9 i/s    5,29 ms/image  pire 19.4 ms
+
+[exited with code 0]
+
+(mesures faites quand le CPU était le défaut : « --particules-gpu » = GPUParticles2D, aujourd'hui le défaut ; sans option = CPUParticles2D, aujourd'hui « --particules-cpu »)
+Bilan : coût des particules +0,6 à +1,9 ms par image selon la variante ; GPU ≈ CPU le jour, GPU plus fluide la nuit (B −0,9 ms, C −1,0 ms) → GPU retenu.
+
+Après la limite de 16 lumières par objet (rendering/limits/opengl/max_lights_per_object, GPU) :
+nuit A 1344×756 245,1 i/s (4,08 ms) ; plein écran 213,9 i/s (4,68 ms)
+nuit D 1344×756 176,9 i/s (5,65 ms) ; plein écran 181,7 i/s (5,50 ms)

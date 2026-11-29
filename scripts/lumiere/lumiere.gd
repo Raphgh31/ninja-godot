@@ -129,7 +129,7 @@ func _monde(scene: Node) -> void:
 	scene.add_child(objets)
 	scene.move_child(objets, scene.get_node("Caisses").get_index() + 1)
 	# la nuit du monde : sur tout ce qui est peint dans le monde
-	for chemin in ["Arriere", "Avant", "Caisses", "Ombre", "Objets"]:
+	for chemin in ["Arriere", "Avant", "Caisses", "Ombre", "Objets", "Fx"]:
 		var nd := scene.get_node(chemin)
 		nd.material = mat_nuit
 		for c in nd.get_children():

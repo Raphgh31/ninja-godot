@@ -65,6 +65,9 @@ func _init() -> void:
 		"physics/common/physics_jitter_fix": 0.0,
 		# affichage à la fréquence de l'écran (requestAnimationFrame) : pas de plafond, vsync
 		"application/run/max_fps": 0,
+		# lumières 2D (étape 3d) : jusqu'à 16 lumières sur un même objet (une tranche du décor reçoit la lanterne, les
+		# ryō et les lucioles ; à 8, Godot en ignorait et la lanterne pouvait s'éteindre)
+		"rendering/limits/opengl/max_lights_per_object": 16,
 	}
 	for k in s:
 		ProjectSettings.set_setting(k, s[k])

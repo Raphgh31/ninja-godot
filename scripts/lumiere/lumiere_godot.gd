@@ -34,7 +34,7 @@ var variante := "C"
 var modulation: CanvasModulate
 var modulation_avant: CanvasModulate
 var lanternes: Array = []       # [PointLight2D, x, y]
-var pieces: Dictionary = {}     # pièce → PointLight2D
+var pieces: Array = []          # [pièce, PointLight2D] (pas un dictionnaire : la pièce change quand elle est prise)
 var astre: DirectionalLight2D
 var tex_flamme: GradientTexture2D
 
@@ -57,7 +57,7 @@ func installer(scene: Node, l: Lumiere, var_: String) -> void:
 		var lt := _lumiere(Vector2(c.x, c.y - 28.0), Color("#ffb468"), v.lanterne, v.portee)
 		lanternes.append([lt, c.x, c.y])
 	for p in lum.pieces:
-		pieces[p] = _lumiere(Vector2(p.x, p.y), Color("#ffd27a"), v.pieces, 0.35)
+		pieces.append([p, _lumiere(Vector2(p.x, p.y), Color("#ffd27a"), v.pieces, 0.35)])
 	astre = DirectionalLight2D.new()
 	astre.name = "Astre"
 	astre.blend_mode = Light2D.BLEND_MODE_ADD
@@ -166,9 +166,9 @@ func _process(_d: float) -> void:
 		var fl := 0.92 + 0.05 * sin(t * 7.3 + e[1]) + 0.03 * sin(t * 13.1 + e[1] * 0.7)
 		l.energy = v.lanterne * gain * fl * (0.35 + 0.65 * n)
 		l.texture_scale = v.portee * (0.98 + 0.02 * sin(t * 5.1 + e[1]))
-	for p in pieces:
-		pieces[p].visible = not p.prise
-		pieces[p].energy = v.pieces * gain * (0.3 + 0.7 * n)
+	for e in pieces:
+		e[1].visible = not e[0].prise
+		e[1].energy = v.pieces * gain * (0.3 + 0.7 * n)
 	# l'astre : la lune la nuit (froide, haute), le soleil bas le soir (chaud, rasant)
 	if n > 0.5:
 		astre.color = Color("#9fb4ff")

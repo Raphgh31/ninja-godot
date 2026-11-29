@@ -9,6 +9,11 @@ const GAIN_RELIEF := 1.5      # énergie des lanternes et des ryō avec le relie
 
 var lumiere: Lumiere
 var panneau: Node2D
+var particules: Particules
+
+func effet_godot(n: String, d: Dictionary) -> void:
+	if particules:
+		particules.evenement(n, d)
 
 func _brancher_decor() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dossier + "potager.json"))
@@ -47,6 +52,13 @@ func _brancher_decor() -> void:
 		if not "--sans-relief-decor" in a:
 			lg.gain = GAIN_RELIEF
 			Relief.decor([$Arriere, $Avant])
+	# étape 3d : les particules de Godot (A = les effets du JS seuls ; B sobre, C vivant, D généreux), sur le
+	# la carte graphique (GPUParticles2D, retenue : la plus fluide sur ce PC, docs/etape3d/mesures.txt) ou le processeur
+	# (--particules-cpu : CPUParticles2D)
+	var vp: String = a[a.find("--particules") + 1] if "--particules" in a else "A"
+	if vp != "A" and lg != null:
+		particules = Particules.new()
+		particules.installer(self, lumiere, vp, not "--particules-cpu" in a)
 	# essais : une lumière de test autour du ninja (dx,dy en px), l'état et l'image du ninja
 	if "--lumiere-test" in a:
 		var p := a[a.find("--lumiere-test") + 1].split(",")
