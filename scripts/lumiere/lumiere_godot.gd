@@ -91,6 +91,34 @@ func _occulteurs() -> void:
 	jeu.get_node("Ninja/Sprite").light_mask = 2
 	if "--test-ombre" in OS.get_cmdline_user_args():     # (essai : un grand bloc qui doit projeter une ombre)
 		oc.add_child(_occ(Rect2(1684, 250, 12, 30)))
+	# le sol : une fine ligne (2 px) juste sous chaque surface où l'on marche (case pleine sous de l'air). La lumière
+	# éclaire l'herbe et la tranche du dessus, mais n'entre presque plus dans la terre (règle de Raph : elle peut
+	# y entrer un peu, jamais de façon abusée ; l'ombre est partielle : shadow_color alpha 0,7)
+	var lv: Niveau = jeu.level
+	for ty in range(1, lv.h):
+		var tx := 0
+		while tx < lv.w:
+			if not (lv.solid(tx, ty) and not lv.solid(tx, ty - 1)):
+				tx += 1
+				continue
+			var a := tx
+			while tx < lv.w and lv.solid(tx, ty) and not lv.solid(tx, ty - 1):
+				tx += 1
+			oc.add_child(_occ(Rect2(a * 16, ty * 16 + 3, (tx - a) * 16, 2)))
+	# les parois (case pleine à côté du vide : bord d'un fossé, d'un muret) : la même ligne, verticale, 3 px derrière
+	# la face, pour que la lumière éclaire la paroi sans passer dans la terre par le côté
+	for cote in [-1, 1]:
+		for tx in lv.w:
+			var ty := 0
+			while ty < lv.h:
+				if not (lv.solid(tx, ty) and not lv.solid(tx + cote, ty)):
+					ty += 1
+					continue
+				var a := ty
+				while ty < lv.h and lv.solid(tx, ty) and not lv.solid(tx + cote, ty):
+					ty += 1
+				var x := tx * 16 + (3 if cote < 0 else 11)
+				oc.add_child(_occ(Rect2(x, a * 16 + 3, 2, (ty - a) * 16 - 3)))
 	for c in lum.d.checkpoints:
 		oc.add_child(_occ(Rect2(c.x - 1, c.y - 22, 3, 22)))
 	# le ninja : sa boîte de collision (9 × 22), qui suit le sens où il regarde

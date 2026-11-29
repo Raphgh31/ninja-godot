@@ -11,6 +11,7 @@ et décider si l'on continue avec Godot. Répondre en français.
 
 ## Règles de Raph
 - Appliquer **exactement** ce qui est demandé ; pas d'initiative de design non demandée (la signaler plutôt).
+- **Lumière cohérente avec la matière** (décision de Raph, étape 3b) : une lumière ne doit pas traverser la terre ni les blocs pleins comme s'ils n'existaient pas ; elle peut y entrer un peu (ombre partielle), jamais de façon « abusée ». S'applique à toutes les lumières (lanternes, lucioles, braises, soleil bas…).
 - Quand il hésite : une **planche de comparaison** (3 ou 4 options côte à côte).
 - Avant tout nouveau personnage ou ennemi : une **planche de design**.
 - Captures ou GIF : **les regarder soi-même d'abord** (et zoomer), avant de les montrer.

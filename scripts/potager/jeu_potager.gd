@@ -26,12 +26,14 @@ func _brancher_decor() -> void:
 		lumiere.cycle.regler(a[a.find("--heure") + 1])
 		lumiere.cycle.update(1.0 / 120.0)      # (comme le pas fait par la capture du jeu JS)
 	lumiere.lanternes_allumees = "--lanterne" in a
-	# étape 3b : la lumière dynamique de Godot (variantes de la planche : B, C, D)
-	if "--variante" in a and a[a.find("--variante") + 1] != "A":
+	# étape 3b : la lumière dynamique de Godot. Variante D retenue par Raph (par défaut) ; « --variante A » : la
+	# lumière du jeu JS seule (référence), B ou C : les autres variantes de la planche
+	var variante: String = a[a.find("--variante") + 1] if "--variante" in a else "D"
+	if variante != "A":
 		var lg := LumiereGodot.new()
 		lg.name = "LumiereGodot"
 		add_child(lg)
-		lg.installer(self, lumiere, a[a.find("--variante") + 1])
+		lg.installer(self, lumiere, variante)
 	# lumière calculée à la résolution de l'écran (et non du jeu) : mode d'étirement « canvas_items »
 	if "--lumiere-ecran" in a:
 		get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
