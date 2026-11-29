@@ -34,6 +34,28 @@ func _brancher_decor() -> void:
 		lg.name = "LumiereGodot"
 		add_child(lg)
 		lg.installer(self, lumiere, variante)
+	# étape 3c : le volume (normal maps) du ninja et du décor
+	if "--relief" in a:
+		Relief.ninja(ninja.sprite, a[a.find("--relief") + 1])
+	if "--relief-decor" in a:
+		Relief.decor([$Arriere, $Avant])
+	# essais : une lumière de test autour du ninja (dx,dy en px), l'état et l'image du ninja
+	if "--lumiere-test" in a:
+		var p := a[a.find("--lumiere-test") + 1].split(",")
+		var lt := PointLight2D.new()
+		lt.name = "LumiereTest"
+		lt.texture = Lumiere.grad([[0.0, Color(1, 1, 1, 1)], [0.3, Color(1, 1, 1, 0.7)], [1.0, Color(1, 1, 1, 0)]])
+		lt.texture_scale = 1.4
+		lt.color = Color("#ffb468")
+		lt.energy = 2.0
+		lt.height = 8.0
+		lt.range_item_cull_mask = 1 | 2
+		lt.position = Vector2(float(p[0]), float(p[1]))
+		ninja.add_child(lt)      # (elle suit le ninja, même posé ailleurs par --pose)
+	if "--etat" in a:
+		var e := a[a.find("--etat") + 1].split(",")
+		kage.set_state(e[0])
+		kage.anim.frame = int(e[1]) if e.size() > 1 else 0
 	# lumière calculée à la résolution de l'écran (et non du jeu) : mode d'étirement « canvas_items »
 	if "--lumiere-ecran" in a:
 		get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
