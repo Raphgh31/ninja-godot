@@ -52,10 +52,11 @@ func _brancher_decor() -> void:
 		if not "--sans-relief-decor" in a:
 			lg.gain = GAIN_RELIEF
 			Relief.decor([$Arriere, $Avant])
-	# étape 3d : les particules de Godot (A = les effets du JS seuls ; B sobre, C vivant, D généreux), sur le
+	# étape 3d : les particules de Godot. C vivant retenu par Raph (par défaut) ; « --particules A » : les effets du JS
+	# seuls (référence), B sobre ou D généreux : les autres variantes de la planche ; sur le
 	# la carte graphique (GPUParticles2D, retenue : la plus fluide sur ce PC, docs/etape3d/mesures.txt) ou le processeur
 	# (--particules-cpu : CPUParticles2D)
-	var vp: String = a[a.find("--particules") + 1] if "--particules" in a else "A"
+	var vp: String = a[a.find("--particules") + 1] if "--particules" in a else "C"
 	if vp != "A" and lg != null:
 		particules = Particules.new()
 		particules.installer(self, lumiere, vp, not "--particules-cpu" in a)
