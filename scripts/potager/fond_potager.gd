@@ -10,6 +10,7 @@ var camera: CameraCam
 var jeu: Node                # (son horloge : jeu.temps, comme level.time)
 var nuages: Array = []
 var view := Vector2(448, 252)
+var jour := 1.0         # (daylight.js : les voiles du jour × (1 − nuit) × (1 − 0,85 × matin/soir))
 
 func brancher(donnees: Dictionary, cam: CameraCam, j: Node, dossier: String) -> void:
 	d = donnees
@@ -88,8 +89,8 @@ func dessiner(role: String, ci: CanvasItem) -> void:
 				ci.draw_rect(Rect2(0, bottom - 1, view.x, view.y - bottom + 1), Color(d.constantes.haie))
 		"voiles":
 			# la brume des lointains (jusqu'à 82 % de la hauteur) et le haut du ciel qui fonce (32 %), à midi
-			_degrade(ci, Color8(204, 219, 245), 0.26, view.y * 0.82)
-			_degrade(ci, Color8(43, 77, 158), 0.3, view.y * 0.32)
+			_degrade(ci, Color8(204, 219, 245), 0.26 * jour, view.y * 0.82)
+			_degrade(ci, Color8(43, 77, 158), 0.3 * jour, view.y * 0.32)
 
 func _degrade(ci: CanvasItem, c: Color, a: float, h: float) -> void:
 	var haut := Color(c, a)

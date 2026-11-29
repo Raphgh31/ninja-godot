@@ -10,7 +10,8 @@ import { writeFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 const [url, sortie] = args;
 const midi = args.includes('--midi'), lumiere = args.includes('--lumiere');
-const xs = args.slice(2).filter((a) => !a.startsWith('--'));
+const ih = args.indexOf('--heure'), heure = ih >= 0 ? args[ih + 1] : (midi ? 'midi' : null);
+const xs = args.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--heure');
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1344, height: 756 } });
 await p.addInitScript(() => { window.__KAGE_SKIP_INTRO = true; localStorage.clear(); });
@@ -27,10 +28,10 @@ if (!url.includes('#')) {
 }
 await p.waitForTimeout(1500);
 for (const x of xs.length ? xs : [null]) {
-  const png = await p.evaluate(async ({ x, midi, lumiere }) => {
+  const png = await p.evaluate(async ({ x, heure, lumiere }) => {
     const k = window.__kage, pl = k.player, v = k.view(), l = k.level;
     k.step(0);                                    // (le temps réel est suspendu)
-    if (midi) k.cycle.set('midi');
+    if (heure) k.cycle.set(heure === 'jour' ? 'midi' : heure);
     if (x != null) {
       pl.x = +x; pl.vx = 0; pl.vy = 0;
       const tx = Math.floor(pl.x / 16);
@@ -57,11 +58,20 @@ for (const x of xs.length ? xs : [null]) {
         if (c && !c.hidden && c.width > 0) { g.globalCompositeOperation = mode; g.drawImage(c, 0, 0, v.w, v.h); }
       }
       g.globalCompositeOperation = 'source-over';
+      // la vignette (CSS : radial-gradient(ellipse 75% 70% at 50% 48%, transparent 58%, rgba(14,12,34,.26) 100%))
+      const vig = document.querySelector('.vignette');
+      if (vig && !vig.hidden) {
+        g.save(); g.translate(v.w * 0.5, v.h * 0.48); g.scale(1, (0.7 * v.h) / (0.75 * v.w));
+        const r = 0.75 * v.w, gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+        gr.addColorStop(0.58, 'rgba(14,12,34,0)'); gr.addColorStop(1, 'rgba(14,12,34,0.26)');
+        g.fillStyle = gr; g.fillRect(-r * 2, -r * 2, r * 4, r * 4); g.restore();
+      }
     }
-    return { url: out.toDataURL('image/png'), x: pl.x, y: pl.y, cam: [k.camera.x, k.camera.y], t: l.time, bgK: bg ? bg.width / v.w : 0 };
-  }, { x, midi, lumiere });
+    const ll = document.querySelector('.light-layer');
+    return { url: out.toDataURL('image/png'), x: pl.x, y: pl.y, cam: [k.camera.x, k.camera.y], t: l.time, bgK: bg ? bg.width / v.w : 0, cycle: k.cycle.t, lumiereVisible: ll ? !ll.hidden : false, lumiereTaille: ll ? [ll.width, ll.height] : null };
+  }, { x, heure, lumiere });
   const f = x != null ? `${sortie}_${x}.png` : `${sortie}.png`;
   writeFileSync(f, Buffer.from(png.url.split(',')[1], 'base64'));
-  console.log(`capture ${f} : ninja (${png.x}, ${png.y}), caméra (${png.cam.map((c) => c.toFixed(2)).join(', ')}), temps ${png.t.toFixed(4)}, paysage ×${png.bgK}`);
+  console.log(`capture ${f} : heure ${png.cycle?.toFixed(3)}, calque de lumière ${png.lumiereVisible ? png.lumiereTaille.join('×') : 'caché'} ; ninja (${png.x}, ${png.y}), caméra (${png.cam.map((c) => c.toFixed(2)).join(', ')}), temps ${png.t.toFixed(4)}, paysage ×${png.bgK}`);
 }
 await b.close();

@@ -8,6 +8,8 @@
 // Résultat : window.__export = { donnees, images: { nom: dataURL } }.
 import { Level } from '/src/game/level.js';
 import * as C from '/src/game/potager/palette.js';
+import { Lights } from '/src/game/daylight.js';
+import { paintMoon } from '/src/game/intro.js';
 
 const params = new URLSearchParams(location.search);
 const zoneId = params.get('zone') ?? '01';
@@ -38,7 +40,23 @@ for (const nom of ['far', 'mid', 'foot', 'village', 'near']) {
 }
 plans.fore = { image: png('plan_fore', bd.fore.img), W: bd.fore.W, fx: 1.22, h: 70 };
 const nuages = bd.clouds.map((c, k) => ({ image: png(`nuage_${k}`, c.img), x: c.x, y: c.y, dy: c.dy ?? 0, speed: c.speed, f: c.f, high: c.high, w: c.img.width }));
+// la lumière (daylight.js) : rais du soleil (peints à basse définition), lune, étoiles, poussières, brumes, sources
+const boite = document.createElement('div'), jeu = document.createElement('canvas');
+boite.append(jeu); document.body.append(boite);
+const L = new Lights(jeu);
+const rais = L.raysOf(L.theme(level), 448, 252);
+const lune = paintMoon(13);
+const lumiere = {
+  rais: png('rais', rais), lune: png('lune', lune.c), lune_o: lune.o,
+  etoiles: L.stars, poussieres: L.motes, brumes: L.mists,
+  // sources de lumière (lightSources de main.js) : lanternes de sauvegarde, lanternes de pierre, échoppes, ryō
+  checkpoints: level.checkpoints.map((c) => ({ x: c.x, y: c.y })),
+  sources_fixes: (level.props ?? []).flatMap((p) => p.type === 'lantern_stone' ? [{ x: p.x * 16 + 8, y: p.y * 16 - 22, k: 0.8, r: 0.8 }]
+    : p.type === 'stall' ? [{ x: p.x * 16 + 8 - 34, y: p.y * 16 - 40, k: 0.75, r: 0.8 }, { x: p.x * 16 + 8 + 36, y: p.y * 16 - 40, k: 0.75, r: 0.8 }] : []),
+  coins: level.coins.map((c) => ({ x: c.x, y: c.y })),
+};
 const donnees = {
+  lumiere,
   source: 'ninja-video-game, src/game/chapters/potager.js (Level, PotagerArt)',
   zone: zoneId, zones: level.zones.map(({ id, name, x0, x1 }) => ({ id, name, x0, x1 })),
   map: level.rows, spawn: level.spawn, w: level.w, h: level.h,

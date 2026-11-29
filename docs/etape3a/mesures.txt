@@ -1,0 +1,10 @@
+--sans-lumiere   1344Ã—756      218,2 i/s    4,58 ms/image  pire 8.0 ms
+--sans-lumiere   plein Ã©cran   262,3 i/s    3,81 ms/image  pire 12.4 ms
+--heure jour     1344Ã—756      246,6 i/s    4,06 ms/image  pire 12.4 ms
+--heure jour     plein Ã©cran   216,0 i/s    4,63 ms/image  pire 8.9 ms
+--heure soir     1344Ã—756      125,1 i/s    7,99 ms/image  pire 20.5 ms
+--heure soir     plein Ã©cran   107,1 i/s    9,34 ms/image  pire 22.7 ms
+--heure nuit     1344Ã—756      101,6 i/s    9,84 ms/image  pire 26.5 ms
+--heure nuit     plein Ã©cran   106,5 i/s    9,39 ms/image  pire 24.4 ms
+
+[exited with code 0]
