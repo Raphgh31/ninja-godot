@@ -28,13 +28,13 @@ func _process(_dt: float) -> void:
 			c.queue_redraw()
 
 func q(v: float) -> float:
-	return Ninja.rnd(v)
+	return PlanParallaxe.q(v)
 
 func plane_y(nom: String) -> float:
 	var p: Dictionary = d.plans[nom]
 	var gy: float = 19 * 16.0 - camera.cam.y
 	var ref := view.y * 0.86
-	return Ninja.rnd(ref + p.off + (gy - ref) * p.fy) - p.base
+	return q(ref + p.off + (gy - ref) * p.fy) - p.base
 
 func dessiner(role: String, ci: CanvasItem) -> void:
 	if camera == null:

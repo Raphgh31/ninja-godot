@@ -54,6 +54,9 @@ const lumiere = {
   sources_fixes: (level.props ?? []).flatMap((p) => p.type === 'lantern_stone' ? [{ x: p.x * 16 + 8, y: p.y * 16 - 22, k: 0.8, r: 0.8 }]
     : p.type === 'stall' ? [{ x: p.x * 16 + 8 - 34, y: p.y * 16 - 40, k: 0.75, r: 0.8 }, { x: p.x * 16 + 8 + 36, y: p.y * 16 - 40, k: 0.75, r: 0.8 }] : []),
   coins: level.coins.map((c) => ({ x: c.x, y: c.y })),
+  // fumée des fermes (live.js, Live.drawBehind : X = h.x * TILE + 8 + 30, Y = h.y * TILE - 6 - 30 - 40) ; écart voulu par Raph :
+  // pour une ferme lointaine (far), la cheminée est 30 px plus à gauche (le JS fait sortir la fumée à côté)
+  maisons: (level.props ?? []).filter((p) => p.type === 'house').map((p) => ({ x: p.x * 16 + 8 + (p.far ? 0 : 30), y: p.y * 16 - 6 - 30 - 40 })),
 };
 const donnees = {
   lumiere,

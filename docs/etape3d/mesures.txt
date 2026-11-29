@@ -36,3 +36,7 @@ Bilan : coût des particules +0,6 à +1,9 ms par image selon la variante ; GPU �
 Après la limite de 16 lumières par objet (rendering/limits/opengl/max_lights_per_object, GPU) :
 nuit A 1344×756 245,1 i/s (4,08 ms) ; plein écran 213,9 i/s (4,68 ms)
 nuit D 1344×756 176,9 i/s (5,65 ms) ; plein écran 181,7 i/s (5,50 ms)
+
+Retouches (fumée, âtre, lucioles avec ombres, rafales) et paysage à la résolution de l'écran — PC SUR BATTERIE (≈ 2× plus lent) :
+nuit, 1344×756, alternés : pixel de jeu (--paysage-jeu) 91,3 / 97,4 / 88,3 i/s (≈ 10,9 ms) ; pixel d'écran 81,2 / 70,1 / 69,6 i/s (≈ 13,7 ms)
+nuit, pixel de jeu : --particules A ≈ 9,4 ms ; C ≈ 11,3 ms (lucioles avec ombres comprises)

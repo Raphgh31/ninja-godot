@@ -16,6 +16,13 @@ const GROUND_AT := 0.86
 @export var hauteur := 0.0     # hauteur de la bande
 @export var premier_plan := false   # « fore » : collé en bas de l'image (drawFore)
 
+## Pixels d'écran par pixel de jeu (bgK du JS) : le paysage est dessiné à la résolution de la fenêtre et arrondi au
+## pixel d'écran (Backdrop.q), pour glisser sans paliers. 1 : arrondi au pixel de jeu (option --paysage-jeu).
+static var k := 1.0
+
+static func q(v: float) -> float:
+	return floorf(v * k + 0.5) / k      # (Math.round du JS : demi vers le haut, aussi pour les négatifs)
+
 var camera: CameraCam
 var view := Vector2(448, 252)
 
@@ -23,7 +30,7 @@ var view := Vector2(448, 252)
 func plane_y(cam_y: float) -> float:
 	var gy := GROUND_ROW * 16.0 - cam_y
 	var ref := view.y * GROUND_AT
-	return Ninja.rnd(ref + off + (gy - ref) * fy) - base
+	return q(ref + off + (gy - ref) * fy) - base
 
 func _process(_d: float) -> void:
 	if camera == null:
@@ -32,4 +39,4 @@ func _process(_d: float) -> void:
 	if premier_plan:
 		position = Vector2(-Ninja.rnd(Ninja.rnd(c.x) * fx), view.y - hauteur + 6)
 	else:
-		position = Vector2(-Ninja.rnd(c.x * fx), plane_y(c.y))
+		position = Vector2(-q(c.x * fx), plane_y(c.y))

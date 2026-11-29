@@ -20,7 +20,7 @@ const REGLAGES := {
 		"ombres": true, "filtre": Light2D.SHADOW_FILTER_NONE, "lune": 0.2, "soleil": 0.45, "halo": 0.5},
 	# D (choix de Claude) : comme C, ombres au bord adouci d'un pixel (PCF5), lune froide qui dessine les reliefs,
 	# halo additif plus large autour de la flamme
-	"D": {"nuit": Color(0.18, 0.21, 0.4), "soir": Color(0.86, 0.7, 0.66), "lanterne": 1.6, "portee": 2.3, "pieces": 1.0,
+	"D": {"nuit": Color(0.18, 0.21, 0.4), "soir": Color(0.86, 0.7, 0.66), "lanterne": 1.6, "portee": 2.3, "pieces": 0.35,
 		"ombres": true, "filtre": Light2D.SHADOW_FILTER_PCF5, "lune": 0.28, "soleil": 0.5, "halo": 0.8},
 }
 
@@ -57,7 +57,7 @@ func installer(scene: Node, l: Lumiere, var_: String) -> void:
 		var lt := _lumiere(Vector2(c.x, c.y - 28.0), Color("#ffb468"), v.lanterne, v.portee)
 		lanternes.append([lt, c.x, c.y])
 	for p in lum.pieces:
-		pieces.append([p, _lumiere(Vector2(p.x, p.y), Color("#ffd27a"), v.pieces, 0.35)])
+		pieces.append([p, _lumiere(Vector2(p.x, p.y), Color("#ffd27a"), v.pieces, 0.25)])
 	astre = DirectionalLight2D.new()
 	astre.name = "Astre"
 	astre.blend_mode = Light2D.BLEND_MODE_ADD

@@ -13,7 +13,7 @@ extends Node2D
 
 const REGLAGES := {
 	"B": {"densite": 1.0, "lucioles": 10, "lucioles_lumiere": 3, "braises": 4, "remanence": 2, "herbes": 0, "reception": 0},
-	"C": {"densite": 2.0, "lucioles": 22, "lucioles_lumiere": 6, "braises": 8, "remanence": 4, "herbes": 1, "reception": 1},
+	"C": {"densite": 2.0, "lucioles": 22, "lucioles_lumiere": 4, "braises": 8, "remanence": 4, "herbes": 1, "reception": 1},
 	"D": {"densite": 4.0, "lucioles": 40, "lucioles_lumiere": 10, "braises": 14, "remanence": 6, "herbes": 2, "reception": 2},
 }
 const W := 448.0
@@ -30,6 +30,7 @@ var lucioles: Array = []         # Dictionary : x, y, vx, vy, p, lumiere
 var dessin_lucioles: Node2D
 var tex_luciole: GradientTexture2D
 var remanences: Array = []       # [Sprite2D, âge]
+var foyers: Array = []           # [PointLight2D, x] : feu dans l'âtre des fermes, la nuit
 var _t_rem := 0.0
 var _amorce := true       # (les émetteurs se remplissent une fois la caméra en place, pas autour de 0, 0)
 var rng := RandomNumberGenerator.new()
@@ -49,17 +50,18 @@ func installer(scene: Node, l: Lumiere, variante: String, sur_gpu: bool) -> void
 	scene.add_child(lueurs)
 	var d: float = v.densite
 	var c := lum.cycle
-	# le jour : poussières dorées dans la lumière
-	_ambiance("Poussieres", roundi(60 * d), 6.0, ["#ffe9a8", "#f6d47a", "#fff3c4"], Vector2i(1, 1),
-		{"vitesse": [2.0, 7.0], "direction": Vector2(1, -0.3), "ecart": 180.0, "gravite": Vector2(1.5, -0.8), "alpha": 1.0, "scintille": true},
+	# le jour : poussières dorées qui flottent sur place, chacune dans sa direction (pas de vent commun)
+	_ambiance("Poussieres", roundi(30 * d), 6.0, ["#ffe9a8", "#f6d47a", "#fff3c4"], Vector2i(1, 1),
+		{"vitesse": [0.5, 2.5], "direction": Vector2(0, -1), "ecart": 180.0, "gravite": Vector2.ZERO, "alpha": 1.0, "scintille": true},
 		func(): return _jour())
-	# pétales de cerisier et feuilles, portés par le vent (jour, matin, soir)
-	_ambiance("Petales", roundi(24 * d), 7.0, ["#f7c6d0", "#e89bb0", "#fbe2e8", "#d77c98"], Vector2i(2, 2),
-		{"vitesse": [10.0, 22.0], "direction": Vector2(1, 0.35), "ecart": 25.0, "gravite": Vector2(3, 5), "alpha": 1.0},
-		func(): return 1.0 - c.night())
-	_ambiance("Feuilles", roundi(10 * d), 7.0, ["#6aa84f", "#4f8a3c", "#9cc35a", "#c9b45a"], Vector2i(1, 1),
-		{"vitesse": [12.0, 24.0], "direction": Vector2(1, 0.4), "ecart": 25.0, "gravite": Vector2(3, 6), "alpha": 1.0},
-		func(): return 1.0 - c.night())
+	# pétales de cerisier et feuilles : seulement par rafales espacées (5 à 9 s), entrant par le bord, chacun sur
+	# sa trajectoire (vitesse, freinage et courbure différents) : jamais un rideau qui tombe d'un seul mouvement
+	for p in [["Petales", 14, ["#f7c6d0", "#e89bb0", "#fbe2e8", "#d77c98"], Vector2i(2, 2)], ["Feuilles", 5, ["#6aa84f", "#4f8a3c", "#9cc35a", "#c9b45a"], Vector2i(1, 1)]]:
+		var r := _ambiance(p[0], roundi(p[1] * d), 6.0, p[2], p[3],
+			{"vitesse": [14.0, 40.0], "direction": Vector2(1, 0.1), "ecart": 30.0, "gravite": Vector2(0, 7), "alpha": 1.0,
+			"amorti": [1.0, 7.0], "courbe": 9.0, "dx": -W * 0.5 - 8, "etendue": Vector2(4, H * 0.42), "bande": [0.05, 0.9], "sans_avance": true},
+			func(): return 1.0 - c.night())
+		r.set_meta("rafale", {"debut": 1.0 + rng.randf() * 3.0, "fin": 0.0})
 	# le matin : brume basse qui se défait (bande du bas de la vue, elle monte et s'efface)
 	var brume := _ambiance("Brume", roundi(70 * d), 5.0, ["#e6edf3", "#d5e0ea"], Vector2i(2, 2),
 		{"vitesse": [1.5, 4.0], "direction": Vector2(0.4, -1), "ecart": 50.0, "gravite": Vector2(0.6, -0.4), "alpha": 0.16,
@@ -95,16 +97,40 @@ func installer(scene: Node, l: Lumiere, variante: String, sur_gpu: bool) -> void
 		var f := {"x": 0.0, "y": 0.0, "vx": 0.0, "vy": 0.0, "p": rng.randf() * TAU, "lumiere": null}
 		_placer(f, true)
 		if i < v.lucioles_lumiere:
+			# une lueur légère, qui ne traverse pas la matière (ombres sur les occulteurs du terrain, règle de Raph)
 			var pl := PointLight2D.new()
 			pl.texture = tex_luciole
-			pl.texture_scale = 0.5
+			pl.texture_scale = 0.32
 			pl.color = Color("#c8ff8a")
 			pl.energy = 0.0
 			pl.height = 12.0
 			pl.range_item_cull_mask = 1 | 2
+			pl.shadow_enabled = true
+			pl.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+			pl.shadow_color = Color(0.02, 0.02, 0.06, 0.85)
+			pl.shadow_item_cull_mask = 1
 			scene.add_child(pl)
 			f.lumiere = pl
 		lucioles.append(f)
+	# la nuit, un feu dans l'âtre des fermes : une faible lueur qui vacille au pied de la fumée, une braise de temps en temps
+	for m in lum.d.get("maisons", []):
+		var fl := PointLight2D.new()
+		fl.texture = tex_luciole
+		fl.texture_scale = 0.3
+		fl.color = Color("#ff9a50")
+		fl.energy = 0.0
+		fl.height = 10.0
+		fl.position = Vector2(m.x, m.y + 2)
+		fl.range_item_cull_mask = 1
+		scene.add_child(fl)
+		foyers.append([fl, m.x])
+		var b := _emetteur("BraisesAtre", 2, 1.6, ["#ffd27a", "#ff9a3c", "#e0582c"], Vector2i(1, 1),
+			{"vitesse": [6.0, 12.0], "direction": Vector2(0.3, -1), "ecart": 20.0, "gravite": Vector2(3, -3), "alpha": 0.9})
+		b.position = Vector2(m.x, m.y)
+		b.emission_sphere_radius = 1.5
+		var nb := _fin(b)
+		lueurs.add_child(nb)
+		par_heure.append([nb, func(): return c.night()])
 
 func _jour() -> float:
 	var c := lum.cycle
@@ -113,13 +139,14 @@ func _jour() -> float:
 ## Un émetteur qui couvre la vue (il suit la caméra ; ses grains restent dans le monde).
 func _ambiance(nom: String, nb: int, vie: float, couleurs: Array, taille: Vector2i, o: Dictionary, facteur: Callable) -> Node2D:
 	var e := _emetteur(nom, nb, vie, couleurs, taille, o)
-	e.preprocess = vie
+	e.preprocess = 0.0 if o.get("sans_avance", false) else vie
 	var bande: Array = o.get("bande", [0.0, 1.0])
 	var h: float = (bande[1] - bande[0]) * H
 	e.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	e.emission_rect_extents = Vector2(W * 0.5 + 60, h * 0.5 + 10)
+	e.emission_rect_extents = o.get("etendue", Vector2(W * 0.5 + 60, h * 0.5 + 10))
 	var n := _fin(e)
 	n.set_meta("dy", (bande[0] + bande[1]) * 0.5 * H)
+	n.set_meta("dx", o.get("dx", 0.0))
 	add_child(n)
 	suit_camera.append(n)
 	par_heure.append([n, facteur])
@@ -142,8 +169,12 @@ func _emetteur(nom: String, nb: int, vie: float, couleurs: Array, taille: Vector
 	e.gravity = o.gravite
 	e.initial_velocity_min = o.vitesse[0]
 	e.initial_velocity_max = o.vitesse[1]
-	e.damping_min = o.get("amorti", 0.0)
-	e.damping_max = o.get("amorti", 0.0)
+	var am = o.get("amorti", 0.0)
+	e.damping_min = am[0] if am is Array else am
+	e.damping_max = am[1] if am is Array else am
+	var cb: float = o.get("courbe", 0.0)      # (accélération tangentielle au hasard : des trajectoires qui s'incurvent)
+	e.tangential_accel_min = -cb
+	e.tangential_accel_max = cb
 	# couleur tirée au hasard dans la palette (paliers nets, pas de mélange)
 	var gi := Gradient.new()
 	gi.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
@@ -194,17 +225,27 @@ func _process(dt: float) -> void:
 		return
 	var cam: Vector2 = jeu.camera.position
 	for e in suit_camera:
-		e.position = cam + Vector2(W * 0.5, e.get_meta("dy"))
+		e.position = cam + Vector2(W * 0.5 + e.get_meta("dx"), e.get_meta("dy"))
 		if _amorce:
 			e.restart()
 	_amorce = false
+	var t: float = jeu.temps
 	for ph in par_heure:
 		var k: float = clampf(ph[1].call(), 0.0, 1.0)
 		ph[0].modulate.a = k
-		ph[0].emitting = k > 0.02
+		var actif := k > 0.02
+		if ph[0].has_meta("rafale"):      # (une rafale de 1,5 à 2,5 s, puis 5 à 9 s de calme)
+			var r: Dictionary = ph[0].get_meta("rafale")
+			if t >= r.debut and r.fin <= r.debut:
+				r.fin = t + rng.randf_range(1.5, 2.5)
+			if r.fin > r.debut and t >= r.fin:
+				r.debut = t + rng.randf_range(5.0, 9.0)
+			actif = actif and t >= r.debut and t < r.fin
+		ph[0].emitting = actif
+	for fo in foyers:
+		fo[0].energy = 0.35 * lum.cycle.night() * (0.8 + 0.12 * sin(t * 9.0 + fo[1]) + 0.08 * sin(t * 23.0 + fo[1] * 0.3))
 	# lucioles : vol errant, lueur qui pulse ; elles se replacent quand elles sortent de la vue
 	var n: float = lum.cycle.night()
-	var t: float = jeu.temps
 	for f in lucioles:
 		f.vx = clampf(f.vx + rng.randf_range(-20, 20) * dt, -9, 9)
 		f.vy = clampf(f.vy + rng.randf_range(-20, 20) * dt, -6, 6)
@@ -215,7 +256,7 @@ func _process(dt: float) -> void:
 			_placer(f, f.x < cam.x - 120 or f.x > cam.x + W + 120 or absf(f.y - cam.y - H * 0.6) > H)
 		if f.lumiere:
 			f.lumiere.position = Vector2(Ninja.rnd(f.x), Ninja.rnd(f.y))
-			f.lumiere.energy = 1.4 * n * _pulse(f, t)
+			f.lumiere.energy = 0.55 * n * _pulse(f, t)
 	dessin_lucioles.visible = n > 0.05
 	dessin_lucioles.queue_redraw()
 	# traînée du dash : une image rémanente toutes les 1/40 s, qui s'efface en 0,2 s

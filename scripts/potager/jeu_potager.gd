@@ -21,6 +21,8 @@ func _brancher_decor() -> void:
 	$Ombre.kage = kage
 	$PremierPlan/Fore.camera = camera
 	var a := OS.get_cmdline_user_args()
+	if not "--paysage-jeu" in a:
+		_paysage_ecran.call_deferred()
 	lumiere = Lumiere.new()
 	lumiere.name = "Lumiere"
 	add_child(lumiere)
@@ -53,8 +55,8 @@ func _brancher_decor() -> void:
 			lg.gain = GAIN_RELIEF
 			Relief.decor([$Arriere, $Avant])
 	# étape 3d : les particules de Godot. C vivant retenu par Raph (par défaut) ; « --particules A » : les effets du JS
-	# seuls (référence), B sobre ou D généreux : les autres variantes de la planche ; sur le
-	# la carte graphique (GPUParticles2D, retenue : la plus fluide sur ce PC, docs/etape3d/mesures.txt) ou le processeur
+	# seuls (référence), B sobre ou D généreux : les autres variantes de la planche ; sur la carte graphique
+	# (GPUParticles2D, retenue : la plus fluide sur ce PC, docs/etape3d/mesures.txt) ou le processeur
 	# (--particules-cpu : CPUParticles2D)
 	var vp: String = a[a.find("--particules") + 1] if "--particules" in a else "C"
 	if vp != "A" and lg != null:
@@ -90,6 +92,74 @@ func _brancher_decor() -> void:
 	panneau.hud = hud
 	panneau.visible = "--test" in a
 	couche.add_child(panneau)
+
+## Le paysage à la résolution de la fenêtre (comme le calque .bg-layer du JS, à bgK pixels d'écran par pixel de jeu) :
+## les plans en parallaxe glissent au pixel d'écran près au lieu de sauter d'un pixel de jeu (3 ou 4 pixels d'écran).
+##   - la fenêtre passe en mode « canvas_items » (même taille de base 448 × 252, échelle entière) ;
+##   - le JEU (monde, lumières 2D, particules, premier plan) est dessiné à part dans une sous-vue de 448 × 252, au
+##     pixel de jeu comme avant, puis posé ×k (pixels nets) par-dessus le paysage ;
+##   - le paysage (Fond) et ce qui couvre toute l'image (étalonnage, lumière « écran », vignette, interface,
+##     panneau de test) restent dans la fenêtre, à sa résolution.
+var habillage: Node            # (tout ce qui est posé dans la fenêtre autour du jeu ; libéré avec la scène)
+var _deplacement := false
+
+func _paysage_ecran() -> void:
+	var root := get_tree().root
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	habillage = Node.new()
+	habillage.name = "Habillage"
+	root.add_child(habillage)
+	var couche := CanvasLayer.new()
+	couche.name = "ImageDuJeu"
+	couche.layer = 0
+	habillage.add_child(couche)
+	var cadre := SubViewportContainer.new()
+	cadre.name = "Cadre"
+	cadre.stretch = true
+	cadre.size = Vector2(448, 252)
+	cadre.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	couche.add_child(cadre)
+	var vue := SubViewport.new()
+	vue.name = "Jeu"
+	vue.transparent_bg = true
+	vue.size = Vector2i(448, 252)
+	vue.snap_2d_transforms_to_pixel = true
+	vue.snap_2d_vertices_to_pixel = true
+	vue.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	vue.handle_input_locally = false
+	cadre.add_child(vue)
+	# le paysage et les couches plein écran sortent du jeu ; le premier plan et les lueurs (calque 1) y restent
+	for c in get_children():
+		if c is CanvasLayer and (c.name == "Fond" or c.layer >= 2):
+			c.reparent(habillage, false)
+	_deplacement = true
+	reparent(vue, false)
+	_deplacement = false
+
+## Avant de changer de scène : la scène revient dans la fenêtre (change_scene_to_file l'y cherche) et l'habillage part.
+func changer_scene(chemin: String) -> void:
+	if habillage:
+		_deplacement = true
+		reparent(get_tree().root, false)
+		get_tree().current_scene = self
+		_deplacement = false
+		_rendre_fenetre()
+	super(chemin)
+
+func _exit_tree() -> void:
+	if habillage and not _deplacement:
+		_rendre_fenetre()
+
+func _rendre_fenetre() -> void:
+	habillage.queue_free()
+	habillage = null
+	PlanParallaxe.k = 1.0
+	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+
+func _process(d: float) -> void:
+	if habillage:
+		PlanParallaxe.k = get_tree().root.get_final_transform().get_scale().x
+	super(d)
 
 func _physics_process(dt: float) -> void:
 	super(dt)

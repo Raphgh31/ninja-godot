@@ -1413,6 +1413,32 @@
     "x": 9656,
     "y": 280
    }
+  ],
+  "maisons": [
+   {
+    "x": 9078,
+    "y": 228
+   },
+   {
+    "x": 5622,
+    "y": 228
+   },
+   {
+    "x": 2630,
+    "y": 228
+   },
+   {
+    "x": 152,
+    "y": 228
+   },
+   {
+    "x": 472,
+    "y": 228
+   },
+   {
+    "x": 3958,
+    "y": 228
+   }
   ]
  },
  "source": "ninja-video-game, src/game/chapters/potager.js (Level, PotagerArt)",
@@ -1916,6 +1942,6 @@
   "oiseaux": "#4a5468",
   "fumee": "#f1f3ef"
  },
- "ms": 2759,
- "buildMs": 2154
+ "ms": 2656,
+ "buildMs": 2027
 }

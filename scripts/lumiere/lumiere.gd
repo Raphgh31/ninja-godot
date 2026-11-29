@@ -50,6 +50,7 @@ var jour := 1.0
 var soleil = null              # {x, y, k, core, glow, hot, dawn}
 var sources: Array = []        # {x, y, k, r} en coordonnées du monde
 var pieces: Array = []         # {x, y, prise}
+var fond_noeud: Node           # (le paysage : il peut sortir de la scène, posé dans la fenêtre, jeu_potager.gd)
 var cam := Vector2.ZERO        # caméra exacte
 var camr := Vector2.ZERO       # caméra arrondie (le monde)
 
@@ -81,7 +82,8 @@ func installer(scene: Node, donnees: Dictionary, dos: String) -> void:
 	for c in d.coins:
 		if c.x < fin:
 			pieces.append({"x": c.x, "y": c.y, "prise": false})
-	_fond(scene.get_node("Fond"))
+	fond_noeud = scene.get_node("Fond")
+	_fond(fond_noeud)
 	_monde(scene)
 	_calques(scene)
 
@@ -267,7 +269,7 @@ func _process(_delta: float) -> void:
 		mat_plans.set_shader_parameter("rose", Color("#ffa98a") if soleil.dawn else Color("#ff8a5c"))
 	else:
 		mat_plans.set_shader_parameter("a_rose", 0.0)
-	jeu.get_node("Fond").jour = jour
+	fond_noeud.jour = jour
 	# --- la nuit du monde ---
 	mat_nuit.set_shader_parameter("nuit", 0.0 if lumieres_godot else n)
 	mat_nuit.set_shader_parameter("sombre", 0.66 * pow(n, 1.6))
@@ -346,6 +348,16 @@ func _dessiner_brumes_fond(ci: CanvasItem) -> void:
 
 func _dessiner_objets(ci: CanvasItem) -> void:
 	var time: float = jeu.temps
+	# fumée des fermes (Live.smoke de live.js : 7 bouffées qui montent, grossissent et s'effacent)
+	for m in d.get("maisons", []):
+		if absf(m.x - camr.x - W * 0.5) > W * 0.5 + 60:
+			continue
+		for i in 7:
+			var t := fmod(time * 0.35 + i / 7.0, 1.0)
+			var px: float = m.x + sin(t * 5 + i) * 3 + t * 10
+			var py: float = m.y - t * 40
+			var s := 2.0 + roundf(t * 4)
+			ci.draw_rect(Rect2(Ninja.rnd(px), Ninja.rnd(py), s, s), Color("#eef0ec", 0.55 * (1 - t)))
 	# ryō : petite pièce d'or percée d'un trou carré, qui tourne
 	for p in pieces:
 		if p.prise:

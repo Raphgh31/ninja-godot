@@ -55,6 +55,10 @@ func _ready() -> void:
 		_mesurer(float(args[args.find("--mesure-fps") + 1]))
 	_afficher()
 
+## Passe à une autre scène (le Potager le surcharge : il rend d'abord la fenêtre comme il l'a trouvée).
+func changer_scene(chemin: String) -> void:
+	get_tree().change_scene_to_file(chemin)
+
 ## Décor propre à une scène (le Potager le surcharge).
 func _brancher_decor() -> void:
 	pass
@@ -77,7 +81,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			hud.debug = not hud.debug
 		KEY_TAB:    # (essai) zone 1 du Potager ↔ salle d'essai (le crépuscule lisse, mis de côté : scenes/crepuscule.tscn)
 			var i := SCENES.find(scene_file_path)
-			get_tree().change_scene_to_file(SCENES[(i + 1) % SCENES.size()])
+			changer_scene(SCENES[(i + 1) % SCENES.size()])
 		KEY_F11:
 			var plein := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if plein else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -180,9 +184,9 @@ func _capturer() -> void:
 	temps = 1.0 / 120.0
 	await get_tree().create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(fichier)
+	image_jeu().save_png(fichier)
 	if "--verbeux" in args:
-		for n in find_children("*", "Node2D", true, false):
+		for n in get_tree().root.find_children("*", "Node2D", true, false):
 			if n is PlanParallaxe: print("%s : position=%s" % [n.name, n.position])
 	print("capture %s : ninja à (%.1f, %.1f), caméra (%d, %d)" % [fichier, kage.x, kage.y, camera.position.x, camera.position.y])
 	get_tree().quit()
@@ -200,7 +204,7 @@ func _enregistrer(dossier: String, n: int) -> void:
 		for s in 5:
 			_physics_process(1.0 / 120.0)
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(dossier.path_join("%03d.png" % i))
+		image_jeu().save_png(dossier.path_join("%03d.png" % i))
 	get_tree().quit()
 
 func _mesurer(duree: float) -> void:
@@ -256,3 +260,18 @@ class Pilote:
 		return held.has(a)
 	func was_pressed(a: String) -> bool:
 		return pressed.has(a)
+
+## L'image affichée, paysage compris : la fenêtre entière (le jeu peut être dans une sous-vue, jeu_potager.gd),
+## recadrée sur l'image du jeu et ramenée à 448 × 252 (au pixel de jeu, comme les captures du JS), sauf avec
+## --pleine-resolution (la résolution de la fenêtre : pour voir le paysage glisser au pixel d'écran).
+func image_jeu() -> Image:
+	var root := get_tree().root
+	var img := root.get_texture().get_image()
+	var t := root.get_final_transform()
+	var k := t.get_scale().x
+	if root.content_scale_mode != Window.CONTENT_SCALE_MODE_CANVAS_ITEMS or k <= 1.0:      # (mode « viewport » : déjà 448 × 252)
+		return img
+	img = img.get_region(Rect2i(Vector2i(t.origin), Vector2i(roundi(448 * k), roundi(252 * k))))
+	if not "--pleine-resolution" in args:
+		img.resize(448, 252, Image.INTERPOLATE_NEAREST)
+	return img
